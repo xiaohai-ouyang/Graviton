@@ -31,6 +31,7 @@ export const SETTINGS_SECTION_ALIASES: Record<string, SettingsSectionId> = {
   antigravity: 'providers',
   qianwen: 'providers',
   deepseek: 'providers',
+  minimax: 'providers',
   appearance: 'general',
   widget: 'general',
   client: 'environment',
@@ -100,11 +101,12 @@ export function getBackgroundLocation(location: {
 }
 
 export interface ProviderSettingsIntent {
-  provider: 'antigravity' | 'qianwen' | 'deepseek';
+  provider: 'antigravity' | 'qianwen' | 'deepseek' | 'minimax';
   action: 'add' | 'reauth' | 'edit';
   antigravityTab?: 'oauth' | 'token' | 'capture';
   qianwenAccountId?: string;
   deepseekAccountId?: string;
+  minimaxAccountId?: string;
 }
 
 interface SettingsModalState {
@@ -167,11 +169,13 @@ export function openSettingsModal(
 export function resolveSafeQuotaFallback(
   agCount: number,
   qwCount: number,
-  dsCount = 0
+  dsCount = 0,
+  mmCount = 0
 ): string {
   if (agCount > 0) return '/quota/antigravity';
   if (qwCount > 0) return '/quota/qianwen';
   if (dsCount > 0) return '/quota/deepseek';
+  if (mmCount > 0) return '/quota/minimax';
   return '/overview';
 }
 
@@ -183,10 +187,13 @@ export function isEmptyQuotaPath(
   qwCount: number,
   qwLoaded: boolean,
   dsCount = 0,
-  dsLoaded = true
+  dsLoaded = true,
+  mmCount = 0,
+  mmLoaded = true
 ): boolean {
   if (pathname === '/quota/antigravity') return agLoaded && agCount === 0;
   if (pathname === '/quota/qianwen') return qwLoaded && qwCount === 0;
   if (pathname === '/quota/deepseek') return dsLoaded && dsCount === 0;
+  if (pathname === '/quota/minimax') return mmLoaded && mmCount === 0;
   return false;
 }

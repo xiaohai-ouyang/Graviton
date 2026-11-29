@@ -12,6 +12,7 @@ import (
 	"graviton/internal/client"
 	"graviton/internal/deepseek"
 	"graviton/internal/envmgr"
+	"graviton/internal/minimax"
 	"graviton/internal/qianwen"
 	"graviton/internal/storage"
 	"graviton/internal/tray"
@@ -23,26 +24,27 @@ import (
 
 // WidgetConnection holds connection & initial position info for the widget frontend.
 type WidgetConnection struct {
-	Port   int  `json:"port"`
+	Port   int    `json:"port"`
 	Token  string `json:"token"`
-	X      int  `json:"x"`
-	Y      int  `json:"y"`
-	HasPos bool `json:"hasPos"`
+	X      int    `json:"x"`
+	Y      int    `json:"y"`
+	HasPos bool   `json:"hasPos"`
 }
 
 // App struct
 type App struct {
-	ctx        context.Context
+	ctx         context.Context
 	service     *appservice.AppService
 	qianwenSvc  *qianwen.Service
 	deepseekSvc *deepseek.Service
+	minimaxSvc  *minimax.Service
 	storageMgr  *storage.StorageManager
 
-	isWidget    bool
-	widgetPort  int
-	widgetToken string
-	widgetMgr   *widget.Manager
-	trayIcon       *tray.Tray
+	isWidget        bool
+	widgetPort      int
+	widgetToken     string
+	widgetMgr       *widget.Manager
+	trayIcon        *tray.Tray
 	procMgr         *envmgr.ProcessManager
 	updater         *updater.Manager
 	installUpdateFn func(updater.InstallParams) error
@@ -50,21 +52,23 @@ type App struct {
 	quitAppFn       func()
 	projectsMu      sync.Mutex
 
-	mu                sync.Mutex
-	theme             string
-	resetTimeFormat   string
-	widgetLocked      bool
-	widgetAlwaysOnTop bool
-	refreshingAll        bool
-	refreshingIDs        map[string]bool
-	switchingIDs         map[string]bool
+	mu                    sync.Mutex
+	theme                 string
+	resetTimeFormat       string
+	widgetLocked          bool
+	widgetAlwaysOnTop     bool
+	refreshingAll         bool
+	refreshingIDs         map[string]bool
+	switchingIDs          map[string]bool
 	qianwenRefreshingAll  bool
 	qianwenRefreshingIDs  map[string]bool
 	deepseekRefreshingAll bool
 	deepseekRefreshingIDs map[string]bool
-	lastUpdated          string
-	stopAuto             chan struct{}
-	quitting             bool
+	minimaxRefreshingAll  bool
+	minimaxRefreshingIDs  map[string]bool
+	lastUpdated           string
+	stopAuto              chan struct{}
+	quitting              bool
 }
 
 // NewApp creates a new App application struct for the main window.
@@ -76,6 +80,7 @@ func NewApp() *App {
 	svc := appservice.NewAppService(sm, nil)
 	qwSvc := qianwen.NewService(sm, nil, nil)
 	dsSvc := deepseek.NewService(sm, nil, nil)
+	mmSvc := minimax.NewService(sm, nil, nil)
 	theme := "light"
 	resetTimeFormat := "countdown"
 	widgetLocked := false
@@ -96,6 +101,7 @@ func NewApp() *App {
 		service:               svc,
 		qianwenSvc:            qwSvc,
 		deepseekSvc:           dsSvc,
+		minimaxSvc:            mmSvc,
 		storageMgr:            sm,
 		theme:                 theme,
 		resetTimeFormat:       resetTimeFormat,
@@ -105,6 +111,7 @@ func NewApp() *App {
 		switchingIDs:          make(map[string]bool),
 		qianwenRefreshingIDs:  make(map[string]bool),
 		deepseekRefreshingIDs: make(map[string]bool),
+		minimaxRefreshingIDs:  make(map[string]bool),
 		stopAuto:              make(chan struct{}),
 	}
 }
@@ -561,8 +568,10 @@ func (a *App) startAutoRefreshLoop() {
 	a.startAutoRefreshLoopWithInterval(autoRefreshInterval)
 }
 
-func (a *App) startAutoRefreshLoopWithInterval(interval time.Duration) {
+func (a *App) startAutoRefreshLoopWithInterval(interval time.Duration) <-chan struct{} {
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
@@ -570,7 +579,8 @@ func (a *App) startAutoRefreshLoopWithInterval(interval time.Duration) {
 			case <-a.stopAuto:
 				return
 			case <-ticker.C:
-				_, _ = a.RefreshAllQuotas()
+				// Antigravity quotas are refreshed manually on demand only to avoid
+				// periodic background calls to internal endpoints.
 				if a.qianwenSvc != nil {
 					if qwList, err := a.qianwenSvc.ListAccounts(); err == nil && len(qwList) > 0 {
 						_, _ = a.RefreshAllQianwenAccounts()
@@ -581,9 +591,15 @@ func (a *App) startAutoRefreshLoopWithInterval(interval time.Duration) {
 						_, _ = a.RefreshAllDeepSeekAccounts()
 					}
 				}
+				if a.minimaxSvc != nil {
+					if mmList, err := a.minimaxSvc.ListAccounts(); err == nil && len(mmList) > 0 {
+						_, _ = a.RefreshAllMiniMaxAccounts()
+					}
+				}
 			}
 		}
 	}()
+	return done
 }
 
 // ListAccounts returns all recorded accounts with their quota snapshots and current status.

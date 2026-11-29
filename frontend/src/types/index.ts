@@ -1,4 +1,4 @@
-import { appservice, buildinfo, client, deepseek, envmgr, qianwen, storage, updater } from '../../wailsjs/go/models';
+import { appservice, buildinfo, client, deepseek, envmgr, minimax, qianwen, storage, updater } from '../../wailsjs/go/models';
 
 export type AppInfo = buildinfo.AppInfo;
 export type ChangelogRelease = buildinfo.ChangelogRelease;
@@ -88,3 +88,8 @@ export type DeepSeekAccountDisplay = deepseek.AccountDisplay;
 export type DeepSeekBatchRefreshResult = deepseek.BatchRefreshResult;
 export type DeepSeekBalanceSnapshot = storage.DeepSeekBalanceSnapshot;
 export type DeepSeekBalanceInfo = storage.DeepSeekBalanceInfo;
+
+export type MiniMaxAccountDisplay = minimax.AccountDisplay;
+export type MiniMaxBatchRefreshResult = minimax.BatchRefreshResult;
+export type MiniMaxQuotaSnapshot = storage.MiniMaxQuotaSnapshot;
+export type MiniMaxQuotaWindow = storage.MiniMaxQuotaWindow;

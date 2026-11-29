@@ -10,6 +10,8 @@ import {
   DeepSeekAccountDisplay,
   DeepSeekBatchRefreshResult,
   LogEntry,
+  MiniMaxAccountDisplay,
+  MiniMaxBatchRefreshResult,
   OAuthStartResult,
   PortConflictCheck,
   PortOverviewSnapshot,
@@ -25,6 +27,9 @@ import {
   UpdateState,
   ApiError,
 } from '../types';
+
+/** Raw API key typed by the user; aliased so signatures stay readable. */
+type ApiKeyInput = string;
 
 export function parseError(err: unknown): ApiError {
   if (typeof err === 'string') {
@@ -693,6 +698,64 @@ export const api = {
   async deleteDeepSeekAccount(id: string): Promise<void> {
     try {
       await WailsApp.DeleteDeepSeekAccount(id);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  // --- MiniMax M Plan quota APIs ---
+  async listMiniMaxAccounts(): Promise<MiniMaxAccountDisplay[]> {
+    try {
+      return (await WailsApp.ListMiniMaxAccounts()) || [];
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async addMiniMaxAccount(
+    name: string,
+    apiKey: ApiKeyInput,
+    region: string
+  ): Promise<MiniMaxAccountDisplay> {
+    try {
+      return await WailsApp.AddMiniMaxAccount(name, apiKey, region);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async updateMiniMaxAccount(
+    id: string,
+    name: string,
+    apiKey: ApiKeyInput,
+    region: string
+  ): Promise<MiniMaxAccountDisplay> {
+    try {
+      return await WailsApp.UpdateMiniMaxAccount(id, name, apiKey, region);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async refreshMiniMaxAccount(id: string): Promise<MiniMaxAccountDisplay> {
+    try {
+      return await WailsApp.RefreshMiniMaxAccount(id);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async refreshAllMiniMaxAccounts(): Promise<MiniMaxBatchRefreshResult[]> {
+    try {
+      return (await WailsApp.RefreshAllMiniMaxAccounts()) || [];
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async deleteMiniMaxAccount(id: string): Promise<void> {
+    try {
+      await WailsApp.DeleteMiniMaxAccount(id);
     } catch (e) {
       throw parseError(e);
     }

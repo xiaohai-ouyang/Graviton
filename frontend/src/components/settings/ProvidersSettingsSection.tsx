@@ -28,12 +28,14 @@ import { useNowTick } from '../../hooks/useNowTick';
 import { api, parseError } from '../../services/api';
 import { useAccountStore } from '../../store/useAccountStore';
 import { useDeepSeekStore } from '../../store/useDeepSeekStore';
+import { useMiniMaxStore } from '../../store/useMiniMaxStore';
 import { useMotionStore } from '../../store/useMotionStore';
 import { useQianwenStore } from '../../store/useQianwenStore';
 import { useSettingsModalStore } from '../../store/useSettingsModalStore';
 import {
   BatchImportResult,
   DeepSeekAccountDisplay,
+  MiniMaxAccountDisplay,
   OAuthCompletionEvent,
   OAuthStartResult,
   QianwenAccountDisplay,
@@ -45,6 +47,13 @@ import {
   getDeepSeekBadgeClass,
   getDeepSeekStatusBadge,
 } from '../../utils/deepseek';
+import {
+  formatRemainingPercent,
+  formatWindowRemaining,
+  getMiniMaxBadgeClass,
+  getMiniMaxStatusBadge,
+  minimaxRegionLabel,
+} from '../../utils/minimax';
 import { formatRelativeTime } from '../../utils/quota';
 
 interface ProvidersSettingsSectionProps {
@@ -79,6 +88,8 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
   const qwHasLoaded = useQianwenStore((s) => s.hasLoaded);
   const dsAccounts = useDeepSeekStore((s) => s.accounts);
   const dsHasLoaded = useDeepSeekStore((s) => s.hasLoaded);
+  const mmAccounts = useMiniMaxStore((s) => s.accounts);
+  const mmHasLoaded = useMiniMaxStore((s) => s.hasLoaded);
 
   const pendingProviderIntent = useSettingsModalStore((s) => s.pendingProviderIntent);
 
@@ -121,6 +132,16 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
   const [dsSaving, setDsSaving] = useState(false);
   const [dsErrorMsg, setDsErrorMsg] = useState<string | null>(null);
 
+  // MiniMax embedded add/edit panel
+  const [mmPanelOpen, setMmPanelOpen] = useState(false);
+  const [mmEditTarget, setMmEditTarget] = useState<MiniMaxAccountDisplay | null>(null);
+  const [mmNameInput, setMmNameInput] = useState('');
+  const [mmKeyInput, setMmKeyInput] = useState('');
+  const [mmRegionInput, setMmRegionInput] = useState<'global' | 'china'>('global');
+  const [mmShowKey, setMmShowKey] = useState(false);
+  const [mmSaving, setMmSaving] = useState(false);
+  const [mmErrorMsg, setMmErrorMsg] = useState<string | null>(null);
+
   const oauthSessionRef = useRef<OAuthStartResult | null>(null);
   oauthSessionRef.current = oauthSession;
   const qwSessionRef = useRef<QianwenAuthStartResponse | null>(null);
@@ -129,6 +150,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
   qwReauthTargetRef.current = qwReauthTarget;
   const pendingQwReauthIdRef = useRef<string | null>(null);
   const pendingDsEditIdRef = useRef<string | null>(null);
+  const pendingMmEditIdRef = useRef<string | null>(null);
 
   // --- Antigravity OAuth session lifecycle ---
 
@@ -435,7 +457,9 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
         ? 'provider-antigravity'
         : intent.provider === 'qianwen'
           ? 'provider-qianwen'
-          : 'provider-deepseek';
+          : intent.provider === 'deepseek'
+            ? 'provider-deepseek'
+            : 'provider-minimax';
 
     if (intent.provider === 'antigravity') {
       if (intent.antigravityTab) {
@@ -478,7 +502,6 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
       }
       setDsPanelOpen(true);
     }
-
     window.requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(
         `[data-settings-entry-id="${anchorId}"]`
@@ -509,6 +532,18 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
     }
   }, [dsAccounts, dsHasLoaded]);
 
+  useEffect(() => {
+    const pendingId = pendingMmEditIdRef.current;
+    if (!pendingId || !mmHasLoaded) return;
+    const target = mmAccounts.find((a) => a.id === pendingId);
+    if (target) {
+      pendingMmEditIdRef.current = null;
+      setMmEditTarget(target);
+      setMmNameInput(target.name || '');
+      setMmRegionInput(target.region === 'china' ? 'china' : 'global');
+    }
+  }, [mmAccounts, mmHasLoaded]);
+
   const openDsEdit = (account: DeepSeekAccountDisplay) => {
     setDsEditTarget(account);
     setDsNameInput(account.name || '');
@@ -533,6 +568,79 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
       setDsShowKey(false);
       setDsErrorMsg(null);
       setDsPanelOpen(true);
+    }
+  };
+
+  const openMmEdit = (account: MiniMaxAccountDisplay) => {
+    setMmEditTarget(account);
+    setMmNameInput(account.name || '');
+    setMmKeyInput('');
+    setMmRegionInput(account.region === 'china' ? 'china' : 'global');
+    setMmShowKey(false);
+    setMmErrorMsg(null);
+    setMmPanelOpen(true);
+  };
+
+  const toggleMmPanel = () => {
+    setMmEditTarget(null);
+    setMmNameInput('');
+    setMmKeyInput('');
+    setMmRegionInput('global');
+    setMmShowKey(false);
+    setMmErrorMsg(null);
+    setMmPanelOpen((prev) => !prev);
+  };
+
+  const handleSubmitMiniMax = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMmErrorMsg(null);
+
+    const trimmedName = mmNameInput.trim();
+    const trimmedKey = mmKeyInput.trim();
+
+    if (!mmEditTarget && !trimmedKey) {
+      setMmErrorMsg('请输入 MiniMax M Plan API Key');
+      return;
+    }
+    if (mmEditTarget && !trimmedName && !trimmedKey) {
+      setMmErrorMsg('请输入新别名或新的 API Key');
+      return;
+    }
+
+    setMmSaving(true);
+    try {
+      if (mmEditTarget) {
+        const updated = await api.updateMiniMaxAccount(
+          mmEditTarget.id,
+          trimmedName,
+          trimmedKey,
+          mmRegionInput
+        );
+        await useMiniMaxStore.getState().loadAccounts();
+        useAccountStore.getState().setBanner({
+          type: 'success',
+          message: trimmedKey
+            ? `已更新 MiniMax 账号「${updated.name}」并刷新额度`
+            : `已更新 MiniMax 账号「${updated.name}」`,
+        });
+      } else {
+        const added = await api.addMiniMaxAccount(trimmedName, trimmedKey, mmRegionInput);
+        await useMiniMaxStore.getState().loadAccounts();
+        useAccountStore.getState().setBanner({
+          type: 'success',
+          message: `MiniMax 账号添加成功：${added.name}`,
+        });
+      }
+      setMmEditTarget(null);
+      setMmNameInput('');
+      setMmKeyInput('');
+      setMmShowKey(false);
+      setMmPanelOpen(false);
+    } catch (err) {
+      const parsed = parseError(err);
+      setMmErrorMsg(parsed.message);
+    } finally {
+      setMmSaving(false);
     }
   };
 
@@ -1510,6 +1618,288 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                       type="button"
                       onClick={() => useDeepSeekStore.getState().confirmDeleteAccount(acc)}
                       aria-label={`移除 DeepSeek 账号 ${acc.name}`}
+                      title="移除账号与本地凭据"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+      {/* Provider Card 4: MiniMax */}
+      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
+        <div
+          data-settings-entry-id="provider-minimax"
+          className={`-m-2 p-2 transition-colors ${entryHighlightClass('provider-minimax')}`}
+        >
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 ${
+              mmPanelOpen || mmAccounts.length > 0
+                ? 'border-b border-neutral-100 pb-3.5 dark:border-neutral-800'
+                : ''
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <ProviderLogo provider="minimax" size="md" />
+              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                MiniMax M Plan
+              </h3>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {mmAccounts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateToQuota('/quota/minimax')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-card px-2.5 py-1.5 text-xs font-medium text-neutral-700 shadow-2xs transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700"
+                >
+                  <span>查看额度</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={toggleMmPanel}
+                aria-expanded={mmPanelOpen}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              >
+                {mmPanelOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 rotate-180" />
+                ) : (
+                  <KeyRound className="h-3.5 w-3.5" />
+                )}
+                <span>{mmPanelOpen ? '收起' : '添加 M Plan 密钥'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Embedded Add / Edit MiniMax Key Panel */}
+          <AnimatePresence initial={false}>
+            {mmPanelOpen && (
+              <motion.div
+                key="mm-form-panel"
+                initial={shouldAnimate ? { height: 0, opacity: 0 } : false}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={shouldAnimate ? { height: 0, opacity: 0 } : { opacity: 0 }}
+                transition={
+                  shouldAnimate
+                    ? { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                    : { duration: 0 }
+                }
+                className="overflow-hidden"
+              >
+                <form
+                  onSubmit={handleSubmitMiniMax}
+                  className="mt-4 space-y-3.5 rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-950/40"
+                >
+                  {mmEditTarget && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
+                      <span className="truncate">
+                        正在编辑账号：
+                        <strong className="font-semibold">{mmEditTarget.name}</strong>
+                        {mmEditTarget.keyPreview && (
+                          <span className="ml-1.5 font-mono text-[11px] opacity-80">
+                            ({mmEditTarget.keyPreview})
+                          </span>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMmEditTarget(null);
+                          setMmNameInput('');
+                          setMmKeyInput('');
+                          setMmErrorMsg(null);
+                        }}
+                        className="shrink-0 text-[11px] font-medium text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
+                      >
+                        改为添加新账号
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                        账号别名{mmEditTarget ? '' : '（可选）'}
+                      </label>
+                      <input
+                        type="text"
+                        value={mmNameInput}
+                        onChange={(e) => setMmNameInput(e.target.value)}
+                        placeholder={mmEditTarget ? '输入新别名' : '例如：主力订阅'}
+                        className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-card px-3 py-2 text-xs text-neutral-800 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-hidden dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                        {mmEditTarget ? '新 API Key（留空则仅改名/区域）' : 'MiniMax M Plan API Key'}
+                      </label>
+                      <div className="relative mt-1.5">
+                        <input
+                          type={mmShowKey ? 'text' : 'password'}
+                          value={mmKeyInput}
+                          onChange={(e) => setMmKeyInput(e.target.value)}
+                          placeholder={mmEditTarget ? '输入新 Key 将立即校验并替换' : 'sk-cp-...'}
+                          autoComplete="off"
+                          className="w-full rounded-lg border border-neutral-200 bg-card py-2 pl-3 pr-9 font-mono text-xs text-neutral-800 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-hidden dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setMmShowKey((prev) => !prev)}
+                          title={mmShowKey ? '隐藏 API Key' : '显示 API Key'}
+                          aria-label={mmShowKey ? '隐藏 API Key' : '显示 API Key'}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+                        >
+                          {mmShowKey ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                        服务区域
+                      </label>
+                      <select
+                        value={mmRegionInput}
+                        onChange={(e) => setMmRegionInput(e.target.value === 'china' ? 'china' : 'global')}
+                        className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-card px-3 py-2 text-xs text-neutral-800 focus:border-neutral-400 focus:outline-hidden dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                      >
+                        <option value="global">国际（www.minimax.io）</option>
+                        <option value="china">国内（www.minimaxi.com）</option>
+                      </select>
+                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+                        密钥按区域签发，选错会导致鉴权失败。
+                      </p>
+                    </div>
+                  </div>
+
+                  {mmErrorMsg && (
+                    <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{mmErrorMsg}</span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={toggleMmPanel}
+                      disabled={mmSaving}
+                      className="rounded-lg border border-neutral-200 bg-card px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={mmSaving}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                    >
+                      {mmSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span>
+                        {mmSaving
+                          ? '正在保存...'
+                          : mmEditTarget
+                            ? mmKeyInput.trim()
+                              ? '验证并更新'
+                              : '保存变更'
+                            : '验证并添加'}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Connected MiniMax account list */}
+          {mmAccounts.length > 0 && (
+            <ul className="mt-4 space-y-1.5">
+              {mmAccounts.map((acc) => {
+                const status = getMiniMaxStatusBadge(acc.quota);
+                const intervalPct = formatWindowRemaining(acc.quota?.interval);
+                const weeklyPct = formatWindowRemaining(
+                  acc.quota?.weekly,
+                  acc.quota?.weeklyBoostPermille
+                );
+
+                return (
+                  <li
+                    key={acc.id}
+                    className="flex items-center gap-2.5 rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950/40"
+                  >
+                    <ProviderLogo provider="minimax" size="row" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100"
+                          title={acc.name}
+                        >
+                          {acc.name}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${getMiniMaxBadgeClass(
+                            status.tone
+                          )}`}
+                        >
+                          {status.label}
+                        </span>
+                        <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                          {minimaxRegionLabel(acc.region)}
+                        </span>
+                        {!acc.quota?.notSubscribed && (
+                          <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-neutral-700 dark:text-neutral-300">
+                            5h {formatRemainingPercent(intervalPct)} · 周{' '}
+                            {formatRemainingPercent(weeklyPct)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
+                        {acc.keyPreview && (
+                          <>
+                            <span className="font-mono text-[10px]">{acc.keyPreview}</span>
+                            <span>·</span>
+                          </>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-2.5 w-2.5" />
+                          上次刷新：{formatRelativeTime(acc.quota?.lastRefreshedAt, nowMs)}
+                        </span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openMmEdit(acc)}
+                      aria-label={`编辑 MiniMax 账号 ${acc.name}`}
+                      title="修改别名、区域或更换 API Key"
+                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        acc.quota?.authInvalid
+                          ? 'bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400'
+                          : 'inline-flex items-center gap-1 border border-neutral-200 bg-card text-neutral-600 shadow-2xs hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-300 dark:hover:bg-neutral-700'
+                      }`}
+                    >
+                      {acc.quota?.authInvalid ? (
+                        '更新 Key'
+                      ) : (
+                        <>
+                          <Pencil className="h-3 w-3" />
+                          <span>编辑</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => useMiniMaxStore.getState().confirmDeleteAccount(acc)}
+                      aria-label={`移除 MiniMax 账号 ${acc.name}`}
                       title="移除账号与本地凭据"
                       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                     >

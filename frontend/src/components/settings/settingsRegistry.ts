@@ -23,7 +23,7 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
     id: 'providers',
     label: '供应商与账号',
     title: '供应商与账号',
-    subtitle: '连接或管理 Antigravity、千问与 DeepSeek 账号，连接后自动出现在左侧「额度」菜单中',
+    subtitle: '连接或管理 Antigravity、千问、DeepSeek 与 MiniMax 账号，连接后自动出现在左侧「额度」菜单中',
     icon: Users,
   },
   {
@@ -85,6 +85,13 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     title: 'DeepSeek 余额管理',
     description: '添加或管理 DeepSeek API Key，查询人民币/美元余额、充值与赠金明细',
     keywords: ['deepseek', 'ds', '深度求索', 'api key', 'apikey', 'balance', '余额', '赠金', '充值', 'cny', 'usd', '供应商', '账号'],
+  },
+  {
+    id: 'provider-minimax',
+    section: 'providers',
+    title: 'MiniMax M Plan 额度',
+    description: '添加或管理 MiniMax M Plan API Key，查询主模型 5 小时窗口与本周额度',
+    keywords: ['minimax', 'm plan', 'mplan', 'token plan', '订阅', '额度', 'api key', 'apikey', '5 小时', '周额度', 'region', '区域', '供应商', '账号'],
   },
   {
     id: 'theme',

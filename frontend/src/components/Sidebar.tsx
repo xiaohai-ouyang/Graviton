@@ -19,6 +19,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { useAccountStore } from '../store/useAccountStore';
 import { useAppInfoStore } from '../store/useAppInfoStore';
 import { useDeepSeekStore } from '../store/useDeepSeekStore';
+import { useMiniMaxStore } from '../store/useMiniMaxStore';
 import { useMotionStore } from '../store/useMotionStore';
 import { useQianwenStore } from '../store/useQianwenStore';
 import {
@@ -40,6 +41,7 @@ export const Sidebar: React.FC = () => {
   const agCount = useAccountStore((s) => s.accounts.length);
   const qwCount = useQianwenStore((s) => s.accounts.length);
   const dsCount = useDeepSeekStore((s) => s.accounts.length);
+  const mmCount = useMiniMaxStore((s) => s.accounts.length);
   const { appInfo, openChangelog } = useAppInfoStore();
   const shouldAnimate = useMotionStore((s) => s.shouldAnimate);
   const lastSection = useSettingsModalStore((s) => s.lastSection);
@@ -109,6 +111,7 @@ export const Sidebar: React.FC = () => {
     { id: 'antigravity', to: '/quota/antigravity', label: 'Antigravity', count: agCount },
     { id: 'qianwen', to: '/quota/qianwen', label: '千问', count: qwCount },
     { id: 'deepseek', to: '/quota/deepseek', label: 'DeepSeek', count: dsCount },
+    { id: 'minimax', to: '/quota/minimax', label: 'MiniMax', count: mmCount },
   ] as const;
   const connectedQuotaProviders = allQuotaProviders.filter((p) => p.count > 0);
 

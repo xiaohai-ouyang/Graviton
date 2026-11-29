@@ -6,6 +6,10 @@ export function AddDeepSeekAccount(arg1, arg2) {
   return window['go']['main']['App']['AddDeepSeekAccount'](arg1, arg2);
 }
 
+export function AddMiniMaxAccount(arg1, arg2, arg3) {
+  return window['go']['main']['App']['AddMiniMaxAccount'](arg1, arg2, arg3);
+}
+
 export function AnalyzeProjectWithAI(arg1) {
   return window['go']['main']['App']['AnalyzeProjectWithAI'](arg1);
 }
@@ -52,6 +56,10 @@ export function DeleteAccount(arg1) {
 
 export function DeleteDeepSeekAccount(arg1) {
   return window['go']['main']['App']['DeleteDeepSeekAccount'](arg1);
+}
+
+export function DeleteMiniMaxAccount(arg1) {
+  return window['go']['main']['App']['DeleteMiniMaxAccount'](arg1);
 }
 
 export function DeleteProject(arg1) {
@@ -154,6 +162,10 @@ export function ListDeepSeekAccounts() {
   return window['go']['main']['App']['ListDeepSeekAccounts']();
 }
 
+export function ListMiniMaxAccounts() {
+  return window['go']['main']['App']['ListMiniMaxAccounts']();
+}
+
 export function ListProjects() {
   return window['go']['main']['App']['ListProjects']();
 }
@@ -198,6 +210,10 @@ export function RefreshAllDeepSeekAccounts() {
   return window['go']['main']['App']['RefreshAllDeepSeekAccounts']();
 }
 
+export function RefreshAllMiniMaxAccounts() {
+  return window['go']['main']['App']['RefreshAllMiniMaxAccounts']();
+}
+
 export function RefreshAllQianwenAccounts() {
   return window['go']['main']['App']['RefreshAllQianwenAccounts']();
 }
@@ -208,6 +224,10 @@ export function RefreshAllQuotas() {
 
 export function RefreshDeepSeekAccount(arg1) {
   return window['go']['main']['App']['RefreshDeepSeekAccount'](arg1);
+}
+
+export function RefreshMiniMaxAccount(arg1) {
+  return window['go']['main']['App']['RefreshMiniMaxAccount'](arg1);
 }
 
 export function RefreshQianwenAccount(arg1) {
@@ -336,4 +356,8 @@ export function ToggleWidget() {
 
 export function UpdateDeepSeekAccount(arg1, arg2, arg3) {
   return window['go']['main']['App']['UpdateDeepSeekAccount'](arg1, arg2, arg3);
+}
+
+export function UpdateMiniMaxAccount(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['UpdateMiniMaxAccount'](arg1, arg2, arg3, arg4);
 }

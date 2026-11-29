@@ -20,12 +20,14 @@ import { ProviderLogo } from '../components/ProviderLogo';
 import {
   AntigravityProviderCard,
   DeepSeekProviderCard,
+  MiniMaxProviderCard,
   QianwenProviderCard,
 } from '../components/overview/ProviderBentoCards';
 import { OverviewTableView } from '../components/overview/OverviewTableView';
 import { useNowTick } from '../hooks/useNowTick';
 import { useAccountStore } from '../store/useAccountStore';
 import { useDeepSeekStore } from '../store/useDeepSeekStore';
+import { useMiniMaxStore } from '../store/useMiniMaxStore';
 import { useMotionStore } from '../store/useMotionStore';
 import {
   OverviewViewMode,
@@ -75,6 +77,13 @@ export const OverviewPage: React.FC = () => {
   } = useDeepSeekStore();
 
   const {
+    accounts: mmAccounts,
+    hasLoaded: mmHasLoaded,
+    refreshingAll: mmRefreshingAll,
+    refreshAllAccounts: refreshAllMm,
+  } = useMiniMaxStore();
+
+  const {
     viewMode,
     quotaDisplayMode,
     maskAccount,
@@ -83,14 +92,17 @@ export const OverviewPage: React.FC = () => {
     toggleMaskAccount,
   } = useOverviewPrefsStore();
 
-  const anyRefreshingAll = agRefreshingAll || qwRefreshingAll || dsRefreshingAll;
-  const totalCount = agAccounts.length + qwAccounts.length + dsAccounts.length;
-  const isLoading = (!agHasLoaded || !qwHasLoaded || !dsHasLoaded) && totalCount === 0;
+  const anyRefreshingAll = agRefreshingAll || qwRefreshingAll || dsRefreshingAll || mmRefreshingAll;
+  const totalCount =
+    agAccounts.length + qwAccounts.length + dsAccounts.length + mmAccounts.length;
+  const isLoading =
+    (!agHasLoaded || !qwHasLoaded || !dsHasLoaded || !mmHasLoaded) && totalCount === 0;
 
-  const connectedProviders: ('antigravity' | 'qianwen' | 'deepseek')[] = [];
+  const connectedProviders: ('antigravity' | 'qianwen' | 'deepseek' | 'minimax')[] = [];
   if (agAccounts.length > 0) connectedProviders.push('antigravity');
   if (qwAccounts.length > 0) connectedProviders.push('qianwen');
   if (dsAccounts.length > 0) connectedProviders.push('deepseek');
+  if (mmAccounts.length > 0) connectedProviders.push('minimax');
 
   const handleRefreshAllProviders = async () => {
     const tasks: Promise<unknown>[] = [];
@@ -102,6 +114,9 @@ export const OverviewPage: React.FC = () => {
     }
     if (dsAccounts.length > 0 && !dsRefreshingAll) {
       tasks.push(refreshAllDs());
+    }
+    if (mmAccounts.length > 0 && !mmRefreshingAll) {
+      tasks.push(refreshAllMm());
     }
     await Promise.all(tasks);
   };
@@ -309,6 +324,33 @@ export const OverviewPage: React.FC = () => {
                   前往设置添加
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  openSettingsModal(navigate, location, 'providers', {
+                    provider: 'minimax',
+                    action: 'add',
+                  })
+                }
+                className="group flex flex-col justify-between gap-3 rounded-xl border border-neutral-200/90 bg-card p-4 shadow-2xs transition-all hover:border-blue-300 hover:shadow-xs dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-blue-800"
+              >
+                <div className="flex items-center gap-2.5">
+                  <ProviderLogo provider="minimax" size="md" />
+                  <div>
+                    <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                      连接 MiniMax
+                    </div>
+                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                      M Plan 密钥查询 5 小时与本周额度
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">
+                  <KeyRound className="h-3.5 w-3.5" />
+                  前往设置添加
+                </span>
+              </button>
             </div>
           </div>
         ) : viewMode === 'table' ? (
@@ -329,6 +371,12 @@ export const OverviewPage: React.FC = () => {
             )}
             {dsAccounts.length > 0 && (
               <DeepSeekProviderCard
+                nowMs={nowMs}
+                singleProviderLayout={connectedProviders.length === 1}
+              />
+            )}
+            {mmAccounts.length > 0 && (
+              <MiniMaxProviderCard
                 nowMs={nowMs}
                 singleProviderLayout={connectedProviders.length === 1}
               />

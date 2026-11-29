@@ -3,10 +3,11 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'r
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { EventsOn } from '../wailsjs/runtime/runtime';
-import { BatchRefreshResult, DeepSeekBatchRefreshResult, QianwenBatchRefreshResult, UpdateState } from './types';
+import { BatchRefreshResult, DeepSeekBatchRefreshResult, MiniMaxBatchRefreshResult, QianwenBatchRefreshResult, UpdateState } from './types';
 import { useAccountStore } from './store/useAccountStore';
 import { useAppInfoStore } from './store/useAppInfoStore';
 import { useDeepSeekStore } from './store/useDeepSeekStore';
+import { useMiniMaxStore } from './store/useMiniMaxStore';
 import { useMotionStore } from './store/useMotionStore';
 import { useQianwenStore } from './store/useQianwenStore';
 import { useResetTimeStore } from './store/useResetTimeStore';
@@ -28,6 +29,7 @@ import { ChangelogModal } from './components/ChangelogModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { QianwenDeleteConfirmModal } from './components/QianwenDeleteConfirmModal';
 import { DeepSeekDeleteConfirmModal } from './components/DeepSeekDeleteConfirmModal';
+import { MiniMaxDeleteConfirmModal } from './components/MiniMaxDeleteConfirmModal';
 import { UpdateModal } from './components/UpdateModal';
 import { UpdateStatusBar } from './components/UpdateStatusBar';
 import { SettingsModal } from './components/settings/SettingsModal';
@@ -35,6 +37,7 @@ import { OverviewPage } from './pages/OverviewPage';
 import { QuotaPage } from './pages/QuotaPage';
 import { QianwenQuotaPage } from './pages/QianwenQuotaPage';
 import { DeepSeekQuotaPage } from './pages/DeepSeekQuotaPage';
+import { MiniMaxQuotaPage } from './pages/MiniMaxQuotaPage';
 import { EnvironmentPage } from './pages/EnvironmentPage';
 
 interface AnimatedRoutesProps {
@@ -49,8 +52,10 @@ const QuotaIndexRedirect: React.FC = () => {
   const qwHasLoaded = useQianwenStore((s) => s.hasLoaded);
   const dsCount = useDeepSeekStore((s) => s.accounts.length);
   const dsHasLoaded = useDeepSeekStore((s) => s.hasLoaded);
+  const mmCount = useMiniMaxStore((s) => s.accounts.length);
+  const mmHasLoaded = useMiniMaxStore((s) => s.hasLoaded);
 
-  if (!agHasLoaded || !qwHasLoaded || !dsHasLoaded) {
+  if (!agHasLoaded || !qwHasLoaded || !dsHasLoaded || !mmHasLoaded) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-3 text-neutral-400">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-800 dark:border-neutral-700 dark:border-t-neutral-200" />
@@ -59,7 +64,7 @@ const QuotaIndexRedirect: React.FC = () => {
     );
   }
 
-  return <Navigate to={resolveSafeQuotaFallback(agCount, qwCount, dsCount)} replace />;
+  return <Navigate to={resolveSafeQuotaFallback(agCount, qwCount, dsCount, mmCount)} replace />;
 };
 
 const AnimatedRoutes: React.FC<AnimatedRoutesProps> = ({ backgroundLocation }) => {
@@ -86,6 +91,7 @@ const AnimatedRoutes: React.FC<AnimatedRoutesProps> = ({ backgroundLocation }) =
           <Route path="/quota/antigravity" element={<QuotaPage />} />
           <Route path="/quota/qianwen" element={<QianwenQuotaPage />} />
           <Route path="/quota/deepseek" element={<DeepSeekQuotaPage />} />
+          <Route path="/quota/minimax" element={<MiniMaxQuotaPage />} />
           <Route path="/env" element={<EnvironmentPage />} />
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Routes>
@@ -122,6 +128,7 @@ const AppShell: React.FC = () => {
         const agState = useAccountStore.getState();
         const qwState = useQianwenStore.getState();
         const dsState = useDeepSeekStore.getState();
+        const mmState = useMiniMaxStore.getState();
         // Background quota page may have been emptied while settings was open
         if (
           isEmptyQuotaPath(
@@ -131,14 +138,17 @@ const AppShell: React.FC = () => {
             qwState.accounts.length,
             qwState.hasLoaded,
             dsState.accounts.length,
-            dsState.hasLoaded
+            dsState.hasLoaded,
+            mmState.accounts.length,
+            mmState.hasLoaded
           )
         ) {
           navigate(
             resolveSafeQuotaFallback(
               agState.accounts.length,
               qwState.accounts.length,
-              dsState.accounts.length
+              dsState.accounts.length,
+              mmState.accounts.length
             ),
             { replace: true }
           );
@@ -191,6 +201,7 @@ const AppShell: React.FC = () => {
       <DeleteConfirmModal />
       <QianwenDeleteConfirmModal />
       <DeepSeekDeleteConfirmModal />
+      <MiniMaxDeleteConfirmModal />
       <ChangelogModal />
       <UpdateModal />
       <FeedbackBanner />
@@ -210,6 +221,7 @@ export const App: React.FC = () => {
     loadAccounts();
     void useQianwenStore.getState().loadAccounts();
     void useDeepSeekStore.getState().loadAccounts();
+    void useMiniMaxStore.getState().loadAccounts();
     loadWidgetStatus();
     void loadAppInfo();
     const cleanupTheme = initTheme();
@@ -239,6 +251,15 @@ export const App: React.FC = () => {
         useDeepSeekStore.getState().applyQuotaProgress(result);
       }
     );
+    const offMiniMaxUpdated = EventsOn('minimax:updated', () => {
+      void useMiniMaxStore.getState().loadAccounts();
+    });
+    const offMiniMaxProgress = EventsOn(
+      'minimax:quota_progress',
+      (result: MiniMaxBatchRefreshResult) => {
+        useMiniMaxStore.getState().applyQuotaProgress(result);
+      }
+    );
     const offWidget = EventsOn('widget:status', (open: boolean) => {
       setWidgetOpen(Boolean(open));
     });
@@ -256,6 +277,8 @@ export const App: React.FC = () => {
       offQianwenProgress();
       offDeepSeekUpdated();
       offDeepSeekProgress();
+      offMiniMaxUpdated();
+      offMiniMaxProgress();
       offWidget();
       offUpdate();
     };

@@ -20,6 +20,7 @@ import { ResetTimeText } from '../ResetTimeText';
 import { ThinQuotaBar } from './ThinQuotaBar';
 import { useAccountStore } from '../../store/useAccountStore';
 import { useDeepSeekStore } from '../../store/useDeepSeekStore';
+import { useMiniMaxStore } from '../../store/useMiniMaxStore';
 import { useMotionStore } from '../../store/useMotionStore';
 import { useOverviewPrefsStore } from '../../store/useOverviewPrefsStore';
 import { useQianwenStore } from '../../store/useQianwenStore';
@@ -35,6 +36,13 @@ import {
   getDeepSeekStatusBadge,
   maskDeepSeekKeyPreview,
 } from '../../utils/deepseek';
+import {
+  formatRemainingPercent,
+  formatWindowRemaining,
+  getMiniMaxBadgeClass,
+  getMiniMaxStatusBadge,
+  minimaxRegionLabel,
+} from '../../utils/minimax';
 import { adaptiveGridCols } from '../../utils/layout';
 import {
   aggregateAntigravityGroups,
@@ -919,6 +927,192 @@ export const QianwenProviderCard: React.FC<ProviderBentoCardProps> = ({
         })}
       </div>
     </section>
+  );
+};
+
+export const MiniMaxProviderCard: React.FC<ProviderBentoCardProps> = ({
+  nowMs,
+  singleProviderLayout,
+}) => {
+  const navigate = useNavigate();
+  const resetTimeFormat = useResetTimeStore((s) => s.resetTimeFormat);
+
+  const { accounts, refreshingAll, refreshingIds, refreshAccount, refreshAllAccounts } =
+    useMiniMaxStore();
+
+  const [expanded, setExpanded] = useState(false);
+
+  if (accounts.length === 0) return null;
+
+  const hiddenCount = Math.max(0, accounts.length - DEFAULT_VISIBLE_ACCOUNTS);
+  const visibleAccounts = expanded ? accounts : accounts.slice(0, DEFAULT_VISIBLE_ACCOUNTS);
+
+  return (
+    <section className="break-inside-avoid rounded-2xl border border-neutral-200/85 bg-card p-4 shadow-xs dark:border-neutral-800/90 dark:bg-neutral-900/90">
+      {/* Provider Header */}
+      <div className="flex items-center justify-between gap-2 pb-3">
+        <button
+          type="button"
+          onClick={() => navigate('/quota/minimax')}
+          className="group inline-flex min-w-0 items-center gap-2 text-left"
+        >
+          <ProviderLogo provider="minimax" size="sm" />
+          <span className="truncate text-sm font-semibold tracking-tight text-neutral-900 group-hover:underline dark:text-neutral-100">
+            MiniMax
+          </span>
+          <span className="rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+            {accounts.length}
+          </span>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+            >
+              <span>{expanded ? '收起账号' : `展开其余 ${hiddenCount} 个账号`}</span>
+              {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void refreshAllAccounts()}
+            disabled={refreshingAll}
+            title="刷新全部 MiniMax 账号"
+            aria-label="刷新全部 MiniMax 账号"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-800 disabled:opacity-40 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+          >
+            <RefreshCw className={`h-3 w-3 ${refreshingAll ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/quota/minimax')}
+            title="查看 MiniMax M Plan 额度详情"
+            className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+          >
+            <span>详情</span>
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      </div>
+
+      <ul className="space-y-2">
+        {visibleAccounts.map((acc) => {
+          const status = getMiniMaxStatusBadge(acc.quota);
+          const isRefreshing = Boolean(refreshingIds[acc.id]);
+          const intervalPct = formatWindowRemaining(acc.quota?.interval);
+          const weeklyPct = formatWindowRemaining(
+            acc.quota?.weekly,
+            acc.quota?.weeklyBoostPermille
+          );
+
+          return (
+            <li
+              key={acc.id}
+              className="rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3 py-2.5 dark:border-neutral-800 dark:bg-neutral-950/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100"
+                    title={acc.name}
+                  >
+                    {acc.name}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${getMiniMaxBadgeClass(
+                      status.tone
+                    )}`}
+                  >
+                    {status.label}
+                  </span>
+                  <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                    {minimaxRegionLabel(acc.region)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshAccount(acc.id)}
+                  disabled={isRefreshing || acc.quota?.notSubscribed}
+                  aria-label={`刷新 MiniMax 账号 ${acc.name} 额度`}
+                  title="刷新额度"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-800 disabled:opacity-40 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+                >
+                  <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+
+              {acc.quota?.notSubscribed ? (
+                <p className="mt-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
+                  非订阅密钥，无额度数据
+                </p>
+              ) : (
+                <div className={`mt-2 grid gap-2.5 ${singleProviderLayout ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                  <MiniMaxWindowRow label="5 小时" percent={intervalPct} window={acc.quota?.interval} resetTimeFormat={resetTimeFormat} nowMs={nowMs} />
+                  <MiniMaxWindowRow label="本周" percent={weeklyPct} window={acc.quota?.weekly} resetTimeFormat={resetTimeFormat} nowMs={nowMs} />
+                </div>
+              )}
+
+              {!acc.quota?.authInvalid && acc.quota?.errorMessage && (
+                <p className="mt-1.5 flex items-start gap-1 text-[10px] text-rose-600 dark:text-rose-400">
+                  <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                  <span className="leading-snug">{acc.quota.errorMessage}</span>
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
+const MiniMaxWindowRow: React.FC<{
+  label: string;
+  percent: number | null;
+  window?: {
+    totalCount: number;
+    hasCounts: boolean;
+    status?: number;
+    resetAt?: string;
+  };
+  resetTimeFormat: 'countdown' | 'absolute';
+  nowMs: number;
+}> = ({ label, percent, window, resetTimeFormat, nowMs }) => {
+  const unlimited = window?.status === 3;
+  const width = percent === null ? 0 : Math.min(percent, 100);
+  const barClass =
+    percent === null
+      ? 'bg-neutral-300 dark:bg-neutral-700'
+      : percent < 20
+        ? 'bg-rose-500'
+        : percent < 50
+          ? 'bg-amber-500'
+          : 'bg-emerald-500';
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 text-[11px]">
+        <span className="text-neutral-500 dark:text-neutral-400">{label}</span>
+        <span className="font-mono font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">
+          {unlimited ? '不限量' : formatRemainingPercent(percent)}
+        </span>
+      </div>
+      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-neutral-200/80 dark:bg-neutral-800">
+        <div
+          className={`h-full rounded-full ${barClass}`}
+          style={{ width: unlimited ? '100%' : `${width}%` }}
+        />
+      </div>
+      {window?.resetAt && (
+        <div className="mt-0.5 flex items-center gap-1 text-[10px] text-neutral-400 dark:text-neutral-500">
+          <Clock className="h-2.5 w-2.5" />
+          <ResetTimeText resetTime={window.resetAt} format={resetTimeFormat} nowMs={nowMs} />
+        </div>
+      )}
+    </div>
   );
 };
 
