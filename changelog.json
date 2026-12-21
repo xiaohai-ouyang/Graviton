@@ -1,6 +1,46 @@
 {
   "releases": [
     {
+      "version": "0.1.0-rc.20",
+      "date": "2026-12-21",
+      "title": "账号独立环境、设备指纹隔离与 MiniMax 接入",
+      "summary": "每个 Antigravity 账号使用独立 Electron 环境并绑定专属设备指纹，切号支持失败回滚；接入 MiniMax M Plan 额度查询与账号管理，并补全 Gemini 模型额度兜底。",
+      "changes": [
+        {
+          "type": "feat",
+          "text": "新增 Antigravity 账号独立环境：切换账号时以独立用户数据目录重启客户端，分别保存偏好、窗口状态、会话与缓存，当前账号可在账号明细中选择「打开独立环境」。"
+        },
+        {
+          "type": "feat",
+          "text": "新增硬件级设备指纹隔离：为每个账号独立生成并持久化 machineId、macMachineId、devDeviceId、sqmId，切号时同步写入该账号环境的 storage.json 与 state.vscdb，重复收录保持原指纹。"
+        },
+        {
+          "type": "feat",
+          "text": "支持 Antigravity 统一会话凭据（gemini:antigravity-unified），写入时保留客户端元数据，并在切换失败时回滚原凭据、配置与缓存。"
+        },
+        {
+          "type": "feat",
+          "text": "接入 MiniMax M Plan：支持 API Key 账号添加、重命名、更换 Key 或区域与删除，展示 M Plan 额度与重置时间，接入概览与额度页面并支持批量刷新与失效状态提示。"
+        },
+        {
+          "type": "fix",
+          "text": "补全 Gemini 模型额度兜底：官方分组缺少 Gemini 窗口时显示可用 Gemini 文本模型中的最低剩余额度及重置时间；修复已耗尽窗口（remainingFraction 省略）被丢弃导致不显示 0% 的问题，并修正悬浮窗窗口标签。"
+        },
+        {
+          "type": "fix",
+          "text": "修复账号保存与切换失败时的界面状态同步：批量刷新保存失败或切换失败后重新加载账号列表，直接展示后端返回的错误信息。"
+        },
+        {
+          "type": "change",
+          "text": "重构切换流程与进程识别：移除热切号与强制杀进程，按 Antigravity 主进程精确匹配并等待正常退出；版本检测优先读取可执行文件产品版本，退出超时时提示手动关闭客户端。"
+        },
+        {
+          "type": "change",
+          "text": "删除账号记录时保留本地独立环境与配置，重新收录将分配新的环境目录。"
+        }
+      ]
+    },
+    {
       "version": "0.1.0-rc.19",
       "date": "2026-11-27",
       "title": "终端面板头部精简与悬浮输出工具栏",
