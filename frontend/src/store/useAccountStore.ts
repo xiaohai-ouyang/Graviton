@@ -168,6 +168,8 @@ export const useAccountStore = create<AccountState>((set, get) => ({
       });
     } catch (e) {
       const err = parseError(e);
+      // Progress events may have shown quota data that failed to persist.
+      if (err.code === 'SAVE_FAILED') await get().loadAccounts();
       set({
         refreshingAll: false,
         refreshProgress: null,
@@ -237,9 +239,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
       }));
     } catch (e) {
       const err = parseError(e);
+      if (err.code === 'SWITCH_HISTORY_FAILED' || err.code === 'SWITCH_FAILED') {
+        await get().loadAccounts();
+      }
       set((state) => ({
         switchingIds: { ...state.switchingIds, [id]: false },
-        banner: { type: 'error', message: `切换账号失败: ${err.message}` },
+        banner: { type: 'error', message: err.message },
       }));
     }
   },
