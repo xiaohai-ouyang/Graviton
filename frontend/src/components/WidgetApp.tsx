@@ -348,7 +348,7 @@ export const WidgetApp: React.FC = () => {
                         title={fiveHourDisplay?.tooltip}
                       >
                         <Clock className="h-2.5 w-2.5" />
-                        5h:{' '}
+                        {group?.buckets?.[0]?.window === 'model' ? '模型' : '5h'}:{' '}
                         {summary.fiveHourPct !== null && fiveHourDisplay
                           ? `${summary.fiveHourPct}% (${fiveHourDisplay.text})`
                           : '未知'}

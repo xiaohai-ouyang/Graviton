@@ -75,11 +75,11 @@ type RawModelInfo struct {
 
 // RawQuotaResponse represents the response from fetchAvailableModels.
 type RawQuotaResponse struct {
-	Models                  map[string]RawModelInfo            `json:"models"`
-	DeprecatedModelIDs      map[string]map[string]string       `json:"deprecatedModelIds,omitempty"`
+	Models                  map[string]RawModelInfo                          `json:"models"`
+	DeprecatedModelIDs      map[string]map[string]string                     `json:"deprecatedModelIds,omitempty"`
 	AgentModelSorts         []struct{ Groups []struct{ ModelIDs []string } } `json:"agentModelSorts,omitempty"`
-	ImageGenerationModelIDs []string                           `json:"imageGenerationModelIds,omitempty"`
-	TieredModelIDs          map[string][]string                `json:"tieredModelIds,omitempty"`
+	ImageGenerationModelIDs []string                                         `json:"imageGenerationModelIds,omitempty"`
+	TieredModelIDs          map[string][]string                              `json:"tieredModelIds,omitempty"`
 }
 
 // RawQuotaSummaryBucket represents a bucket in retrieveUserQuotaSummary.
@@ -418,13 +418,17 @@ func (s *QuotaService) fetchQuotaSummary(ctx context.Context, accessToken string
 		for _, g := range rawSummary.Groups {
 			buckets := make([]storage.QuotaBucket, 0, len(g.Buckets))
 			for _, b := range g.Buckets {
-				if b.RemainingFraction == nil {
+				// Protobuf JSON can omit a zero fraction on an exhausted window.
+				fraction := 0.0
+				if b.RemainingFraction != nil {
+					fraction = *b.RemainingFraction
+				} else if b.ResetTime == "" && (b.BucketID == "" || b.Window == "") {
 					continue
 				}
 				buckets = append(buckets, storage.QuotaBucket{
 					BucketID:          b.BucketID,
 					Window:            b.Window,
-					RemainingFraction: *b.RemainingFraction,
+					RemainingFraction: fraction,
 					ResetTime:         b.ResetTime,
 					DisplayName:       b.DisplayName,
 					Description:       b.Description,
@@ -525,6 +529,7 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 
 	// 4. Parse models
 	parsedModels := make([]storage.ModelQuota, 0)
+	var gemini *storage.QuotaBucket
 	if modelsResp != nil && modelsResp.Models != nil {
 		for name, m := range modelsResp.Models {
 			nameLower := strings.ToLower(name)
@@ -537,11 +542,16 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 			var modelPct *int
 			var modelReset string
 			if m.QuotaInfo != nil {
-				if m.QuotaInfo.RemainingFraction != nil {
-					p := int(math.Round(*m.QuotaInfo.RemainingFraction * 100))
-					modelPct = &p
-				}
 				modelReset = m.QuotaInfo.ResetTime
+				fraction := m.QuotaInfo.RemainingFraction
+				if fraction == nil && usableReset(modelReset) {
+					fraction = new(float64)
+				}
+				if fraction != nil {
+					p := int(math.Round(*fraction * 100))
+					modelPct = &p
+					gemini = selectGeminiQuota(gemini, nameLower, *fraction, modelReset)
+				}
 			}
 
 			// Group-level fallback
@@ -601,6 +611,12 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 		}
 	}
 
+	// Some PRO responses only include third-party windows. Use the actual model
+	// quota after parsing so it never overrides individual model percentages.
+	if gemini != nil {
+		groups = fillGeminiGroup(groups, *gemini)
+	}
+
 	// 5. Compute account-level aggregate remaining percentage and reset time
 	accountPct, accountReset := calculateAggregateQuota(groups, parsedModels)
 
@@ -615,6 +631,42 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 	}
 
 	return snapshot, nil
+}
+
+// Use the most restrictive Gemini text model. For tied values prefer the first
+// known reset so the result is independent of Go map iteration order.
+func selectGeminiQuota(current *storage.QuotaBucket, name string, fraction float64, reset string) *storage.QuotaBucket {
+	if !strings.HasPrefix(name, "gemini-") || strings.Contains(name, "image") ||
+		strings.Contains(name, "banana") || strings.Contains(name, "argon") {
+		return current
+	}
+	if current != nil {
+		if fraction > current.RemainingFraction {
+			return current
+		}
+		if fraction == current.RemainingFraction && (reset == "" || (current.ResetTime != "" && current.ResetTime <= reset)) {
+			return current
+		}
+	}
+	return &storage.QuotaBucket{BucketID: "gemini-model", Window: "model", DisplayName: "模型剩余额度", RemainingFraction: fraction, ResetTime: reset}
+}
+
+func usableReset(value string) bool {
+	t, err := time.Parse(time.RFC3339Nano, value)
+	return err == nil && t.Unix() > 0
+}
+
+func fillGeminiGroup(groups []storage.QuotaGroup, b storage.QuotaBucket) []storage.QuotaGroup {
+	for i := range groups {
+		g := &groups[i]
+		if strings.Contains(strings.ToLower(g.DisplayName), "gemini") {
+			if len(g.Buckets) == 0 {
+				g.Buckets = []storage.QuotaBucket{b}
+			}
+			return groups
+		}
+	}
+	return append([]storage.QuotaGroup{{DisplayName: "Gemini Models", Buckets: []storage.QuotaBucket{b}}}, groups...)
 }
 
 // matchGroupForModel finds the best matching group for a model name.

@@ -84,6 +84,65 @@ func TestQuota_FetchCompleteQuota_Success(t *testing.T) {
 	require.Len(t, snap.Groups[0].Buckets, 2)
 }
 
+func TestProGeminiModelFallback(t *testing.T) {
+	for _, tc := range []struct {
+		name, quota string
+		want        int
+	}{
+		{"remaining", `"remainingFraction":0.37,`, 37},
+		{"omitted zero", "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/project":
+					_ = json.NewEncoder(w).Encode(LoadProjectResponse{ProjectID: "test", PaidTier: &Tier{ID: "g1-pro-tier"}})
+				case "/summary":
+					w.Write([]byte(`{"groups":[{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","window":"weekly","remainingFraction":1}]}]}`))
+				case "/models":
+					w.Write([]byte(`{"models":{
+						"gemini-3-flash":{"quotaInfo":{` + tc.quota + `"resetTime":"2026-12-18T13:54:04Z"}},
+						"gemini-3.8-flash-tiered":{"quotaInfo":{"remainingFraction":0.8}},
+						"gemini-3.1-flash-image":{"quotaInfo":{"remainingFraction":0}},
+						"gemini-disabled":{"quotaInfo":{"remainingFraction":0}}
+					}}`))
+				}
+			}))
+			defer server.Close()
+			svc := NewQuotaService(server.Client())
+			svc.LoadProjectEndpoints = []string{server.URL + "/project"}
+			svc.QuotaSummaryEndpoints = []string{server.URL + "/summary"}
+			svc.AvailableModelEndpoints = []string{server.URL + "/models"}
+			snap, err := svc.FetchCompleteQuota(context.Background(), "test", nil)
+			require.NoError(t, err)
+			require.Len(t, snap.Groups, 2)
+			require.Equal(t, "Gemini Models", snap.Groups[0].DisplayName)
+			require.Len(t, snap.Groups[0].Buckets, 1)
+			b := snap.Groups[0].Buckets[0]
+			assert.Equal(t, "model", b.Window)
+			assert.Equal(t, float64(tc.want)/100, b.RemainingFraction)
+			assert.Equal(t, "2026-12-18T13:54:04Z", b.ResetTime)
+			assert.Equal(t, "Claude and GPT models", snap.Groups[1].DisplayName)
+			assert.Equal(t, tc.want, snap.RemainingPercentage)
+		})
+	}
+}
+
+func TestExhaustedSummaryWindowPreserved(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"groups":[{"displayName":"Gemini Models","buckets":[{},{"bucketId":"gemini-weekly","window":"weekly"}]}]}`))
+	}))
+	defer server.Close()
+	svc := NewQuotaService(server.Client())
+	svc.QuotaSummaryEndpoints = []string{server.URL}
+	groups, err := svc.FetchQuotaSummary(context.Background(), "test", "")
+	require.NoError(t, err)
+	groups = fillGeminiGroup(groups, storage.QuotaBucket{RemainingFraction: 1})
+	require.Len(t, groups, 1)
+	require.Len(t, groups[0].Buckets, 1)
+	assert.Equal(t, 0.0, groups[0].Buckets[0].RemainingFraction)
+}
+
 func TestQuota_EndpointFallback(t *testing.T) {
 	primaryAttempts := 0
 	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
