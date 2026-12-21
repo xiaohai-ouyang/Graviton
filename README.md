@@ -5,7 +5,7 @@
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react)](https://react.dev/)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
-**Graviton** 是一款专为 Windows 桌面打造的**轻量、纯粹合规**的 Antigravity 额度查询与多账号管理工具（同时内置轻量本地开发环境托管与桌面悬浮窗）。你可以一键收录本机已登录账号、通过 OAuth 或 Refresh Token 导入账号、无缝热切换客户端账号，并实时监控各模型组及计费窗口的剩余额度与重置时间。
+**Graviton** 是一款专为 Windows 桌面打造的**轻量、纯粹合规**的 Antigravity 额度查询与多账号管理工具（同时内置轻量本地开发环境托管与桌面悬浮窗）。你可以一键收录本机已登录账号、通过 OAuth 或 Refresh Token 导入账号、切换客户端账号，并实时监控各模型组及计费窗口的剩余额度与重置时间。
 
 > **定位说明**：与 [Antigravity-Manager](https://github.com/lbjlaq/Antigravity-Manager) 相比，Graviton **严格不包含任何反向代理（反代）功能**（遵守 Antigravity 使用规范），专注本地账号切换、导入与配额查询，并基于 Go + Wails 原生架构实现更低的体积与内存占用。
 
@@ -55,13 +55,13 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 
 - **数据根目录**：`%LOCALAPPDATA%\Graviton`（首次启动会自动兼容迁移旧版 `%LOCALAPPDATA%\CodeTool` 数据文件）
 - **账号列表文件**：`%LOCALAPPDATA%\Graviton\accounts.toml`
-  - 保存格式版本（`format_version`）、账号 ID、邮箱、显示名称、创建时间、最近切换记录以及最新额度快照（分组窗口、模型列表、总剩余比例、重置时间）。
+  - 保存格式版本（`format_version`）、账号 ID、邮箱、显示名称、创建时间、最近切换记录、该账号专属设备指纹（`device_profile`：`machine_id`、`mac_machine_id`、`dev_device_id`、`sqm_id`）以及最新额度快照（分组窗口、模型列表、总剩余比例、重置时间）。
   - 账号严格按照收录顺序展示。
 - **设置文件**：`%LOCALAPPDATA%\Graviton\settings.toml`
   - 保存客户端自定义覆盖路径（`client_path`）、悬浮窗与可选 AI 助手配置。
 - **系统凭据库**：
   - 各收录账号独立凭据：`Graviton/Antigravity/<account-id>`（自动兼容读取并迁移旧版 `CodeTool/Antigravity/<account-id>`）
-  - 现代客户端（≥ 2.0.0）当前激活凭据：`gemini:antigravity`
+  - 现代客户端（≥ 2.0.0）当前激活凭据为 `gemini:antigravity-unified` 或 `gemini:antigravity`
 - **旧版客户端本地数据库**：
   - `%APPDATA%\Antigravity\User\globalStorage\state.vscdb`
   - 便携版路径：`<client_dir>\..\data\user-data\User\globalStorage\state.vscdb`
@@ -73,25 +73,21 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 首版全面兼容经典桌面版 Antigravity 的新旧登录体系：
 
 ### 3.1 新版经典客户端（≥ 2.0.0）
-- **凭据读取与写入**：通过 Win32 Credential API 读写 `gemini:antigravity`。
-- **热切换（Hot Switch）**：
-  1. 当 Antigravity 正在运行时，先写入目标账号新凭据到系统凭据库；
-  2. 精准定位 Antigravity 主进程后代中的 `language_server.exe` 语言服务子进程并强制终止（保留主窗口与编辑器未保存内容）；
-  3. 补写一次凭据权威值以消除竞态；
-  4. 有界等待（最长 15 秒）Antigravity 内置 supervisor 自动拉起新的语言服务子进程；
-  5. 若子进程成功原地重启，热切换圆满完成，主会话无缝加载新账号。
-- **降级完整重启**：
-  - 若未检测到语言服务子进程或重启超时，则对客户端主进程执行安全退出（`taskkill /F /T`），重新断言凭据后按捕获的路径和参数拉起客户端。
-- **离线切换**：
-  - 若客户端未运行，写入凭据后直接拉起客户端。
+- **统一会话**由 `~/.gemini/antigravity-unified-session` 标记。存在标记时，收录、当前账号识别和切换均使用 Windows 凭据 `gemini:antigravity-unified`，保留客户端元数据。若统一凭据缺失或格式异常，请在 Antigravity 中重新登录。尚未迁移的客户端继续使用 `gemini:antigravity`。
+- **切换前请保存工作**。切换账号会重启 Antigravity，自动打开目标账号的独立环境。当前账号可在「额度 → Antigravity → 查看明细」中选择「打开独立环境」。退出超时时请手动关闭客户端后重试。
+- 每个账号使用 `%LOCALAPPDATA%\Graviton\profiles\antigravity\<账号 ID>` 作为 Electron 用户数据目录，分别保存客户端偏好、窗口状态、网页会话和缓存。首次打开使用默认设置，切回时复用该目录。原有默认目录不会复制到各账号。直接打开 Antigravity 的普通快捷方式仍使用默认环境。
+- **设备指纹隔离**：每个账号在首次收录或首次切换时独立生成一套设备指纹（`machineId` / `macMachineId` / `devDeviceId` / `sqmId`），绑定并持久化到 `accounts.toml`，重复收录不会改变。切换账号时同步写入该账号独立环境的 `User\globalStorage\storage.json`（含 `storage.serviceMachineId`），若 `state.vscdb` 已存在则同时同步其中的 `storage.serviceMachineId` 与 `telemetry.serviceMachineId`。
+- Windows 登录凭据、项目文件和 `~/.gemini` 下的语言服务数据仍由客户端共享。请勿同时运行多个账号环境。删除账号记录会保留本地环境，删除后重新收录将分配新目录。
+- **Gemini 额度**优先显示官方分组。若汇总中缺少 Gemini 窗口，刷新后显示可用 Gemini 文本模型中最低的剩余额度及对应重置时间，不推算周限额或 5 小时限额。
 
 ### 3.2 旧版客户端（< 2.0.0）
 - **数据库注入**：
   1. 提示并关闭正在运行的 Antigravity 进程；
   2. 验证 `state.vscdb` SQLite 数据库结构（确保 `ItemTable` 存在）；
-  3. 创建数据库快照备份 `state.vscdb.backup`；
+  3. 使用 SQLite 在线备份在内存中保存数据库快照；
   4. 在事务中更新 `antigravityUnifiedStateSync.oauthToken` 与 `antigravityUnifiedStateSync.userStatus`（Protobuf 序列化结构），并写入 `antigravityOnboarding = true`；
-  5. 提交事务后重新启动客户端。
+  5. 将目标账号绑定的设备指纹同步写入同目录的 `storage.json` 与 `state.vscdb` 设备标识字段；
+  6. 提交事务后重新启动客户端。
 
 ---
 
@@ -102,10 +98,11 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 2. **原子文件写入**：
    - 保存时先写入同目录下的 `.tmp` 临时文件，执行 `Sync()` 强制刷盘后关闭，再通过 Windows `MoveFileExW(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)` 进行原子替换，杜绝断电或崩溃导致的半写坏文件。
 3. **凭据事务保护**：
-   - 收录账号：先写入独立系统凭据，再提交 TOML。若 TOML 写入失败，自动回滚清理新建的独立凭据。
+   - 收录账号时，在资料准备完成后写入独立凭据，再提交 TOML。若保存失败，会清理新凭据或恢复原有凭据。
    - 删除账号：先更新并原子提交 TOML 列表，再清理独立凭据。
-4. **SQLite 事务回滚**：
-   - 旧版数据库修改在事务内执行，发生任何错误立即回滚并从 `.backup` 备份文件还原原始数据库。
+4. **切换失败恢复**
+   - 无法确认客户端退出时停止写入。切换途中报错会尝试恢复原登录凭据、配置和缓存，原客户端之前在运行时会尝试重新打开。快照仅保留在内存中，进程崩溃或断电后无法使用。
+   - 若新客户端无法退出或凭据已被其他进程更改，工具会提示核对当前状态。若仅切换时间保存失败，保留已经完成的切换并单独提示。
 5. **并发操作互斥**：
    - 内部维护全局操作锁，防止收录、刷新、切换和删除请求并发冲突。重叠请求立即返回 `{code: "BUSY", message: "系统正在处理其他操作，请稍候"}`。
    - 批量刷新内部限制最多 5 个并发协程，全部拉取完成后一次性合并并单次写盘。
