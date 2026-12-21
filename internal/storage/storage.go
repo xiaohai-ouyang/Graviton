@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"graviton/internal/device"
+
 	toml "github.com/pelletier/go-toml/v2"
 )
 
@@ -57,12 +59,13 @@ type QuotaSnapshot struct {
 
 // AccountRecord represents a single account saved in accounts.toml.
 type AccountRecord struct {
-	ID             string        `toml:"id" json:"id"`
-	Email          string        `toml:"email" json:"email"`
-	Name           string        `toml:"name" json:"name"`
-	LastSwitchedAt string        `toml:"last_switched_at,omitempty" json:"lastSwitchedAt,omitempty"`
-	CreatedAt      string        `toml:"created_at" json:"createdAt"`
-	Quota          QuotaSnapshot `toml:"quota" json:"quota"`
+	ID             string          `toml:"id" json:"id"`
+	Email          string          `toml:"email" json:"email"`
+	Name           string          `toml:"name" json:"name"`
+	LastSwitchedAt string          `toml:"last_switched_at,omitempty" json:"lastSwitchedAt,omitempty"`
+	CreatedAt      string          `toml:"created_at" json:"createdAt"`
+	DeviceProfile  *device.Profile `toml:"device_profile,omitempty" json:"deviceProfile,omitempty"`
+	Quota          QuotaSnapshot   `toml:"quota" json:"quota"`
 }
 
 // AccountsFile represents the structure of accounts.toml.
@@ -89,9 +92,9 @@ type SettingsFile struct {
 	DefaultShell      string `toml:"default_shell,omitempty"`
 	GitBashPath       string `toml:"git_bash_path,omitempty"`
 	// Inverted flag so existing users default to auto-update ON after upgrading.
-	AutoUpdateDisabled   bool   `toml:"auto_update_disabled,omitempty"`
-	UpdateMirrorURL      string `toml:"update_mirror_url,omitempty"`
-	SkippedUpdateVersion string `toml:"skipped_update_version,omitempty"`
+	AutoUpdateDisabled    bool   `toml:"auto_update_disabled,omitempty"`
+	UpdateMirrorURL       string `toml:"update_mirror_url,omitempty"`
+	SkippedUpdateVersion  string `toml:"skipped_update_version,omitempty"`
 	LastRunVersion        string `toml:"last_run_version,omitempty"`
 	UpdatedFromVersion    string `toml:"updated_from_version,omitempty"`
 	QianwenDeviceClientID string `toml:"qianwen_device_client_id,omitempty"`
@@ -263,6 +266,11 @@ func (sm *StorageManager) backupCorruptFile(origPath string) string {
 // atomicWrite writes data to a temporary file in the same directory, syncs, closes,
 // and atomically replaces the target file.
 func (sm *StorageManager) atomicWrite(targetPath string, data []byte) error {
+	return AtomicWrite(targetPath, data)
+}
+
+// AtomicWrite replaces a file without truncating the old contents on failure.
+func AtomicWrite(targetPath string, data []byte) error {
 	dir := filepath.Dir(targetPath)
 	tmpFile, err := os.CreateTemp(dir, filepath.Base(targetPath)+".*.tmp")
 	if err != nil {

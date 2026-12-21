@@ -4,9 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"graviton/internal/cred"
+	"graviton/internal/device"
+
+	"github.com/google/uuid"
 )
 
 // SwitchResult contains the outcome of an account switch.
@@ -19,168 +24,182 @@ type SwitchResult struct {
 
 // ClientSwitcher manages switching the active account in the Antigravity client.
 type ClientSwitcher struct {
-	dbSync *LegacyDBSync
+	dbSync      *LegacyDBSync
+	profileRoot string
+	findMain    func() (*ProcessInfo, error)
 }
 
 // NewClientSwitcher creates a new ClientSwitcher instance.
-func NewClientSwitcher() *ClientSwitcher {
+func NewClientSwitcher(baseDir string) *ClientSwitcher {
 	return &ClientSwitcher{
-		dbSync: &LegacyDBSync{},
+		dbSync:      &LegacyDBSync{},
+		findMain:    FindRunningAntigravityMain,
+		profileRoot: filepath.Join(baseDir, "profiles", "antigravity"),
 	}
 }
 
 // SwitchAccount executes account switching according to client version and runtime status.
-func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientOverridePath string) (*SwitchResult, error) {
+func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientOverridePath, accountID string, deviceProfile device.Profile) (*SwitchResult, error) {
 	if payload == nil {
 		return nil, errors.New("cannot switch: nil credential payload")
+	}
+	if payload.Token.RefreshToken == "" || payload.Token.AccessToken == "" {
+		return nil, errors.New("目标账号凭据不完整，请重新收录")
+	}
+	if !deviceProfile.Complete() {
+		return nil, errors.New("账号设备指纹不完整，请重新收录该账号")
 	}
 
 	clientPath, err := DetectClientPath(clientOverridePath)
 	if err != nil {
-		// Even if client path cannot be detected, write credential anyway if it's modern
-		_ = cred.WriteClientCredential(payload)
-		readback, rErr := cred.ReadClientCredential()
-		if rErr != nil || readback == nil || readback.Token.RefreshToken != payload.Token.RefreshToken {
-			return nil, errors.New("凭据写入后回读校验失败")
-		}
-		return &SwitchResult{
-			Success: true,
-			Message: "凭据已更新",
-		}, nil
+		return nil, err
 	}
-
 	version := DetectClientVersion(clientPath)
-	isModern := IsModernVersion(version)
-
-	// Check legacy SQLite DB candidates
-	appData := os.Getenv("APPDATA")
-	candidates := FindCandidateLegacyDBPaths(appData, clientPath)
-	var legacyDBPath string
-	for _, cp := range candidates {
-		if _, err := os.Stat(cp); err == nil {
-			legacyDBPath = cp
-			break
-		}
-	}
-
-	// Requirement: 版本未知时，只有验证了旧版数据库结构才允许写入
-	if version == "" && legacyDBPath != "" {
-		if err := cs.dbSync.ValidateDBSchema(legacyDBPath); err == nil {
-			return cs.switchLegacy(payload, clientPath, legacyDBPath)
-		}
-	} else if !isModern && legacyDBPath != "" {
-		if err := cs.dbSync.ValidateDBSchema(legacyDBPath); err == nil {
-			return cs.switchLegacy(payload, clientPath, legacyDBPath)
-		}
-	}
-
-	// Modern switch path (>= 2.0.0 or default)
-	return cs.switchModern(payload, clientPath)
-}
-
-func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPath string) (*SwitchResult, error) {
-	runningProc, err := FindRunningAntigravityMain()
-	isRunning := (err == nil && runningProc != nil)
-
-	if isRunning {
-		// 1. Pre-kill credential write
-		if err := cred.WriteClientCredential(payload); err != nil {
-			return nil, fmt.Errorf("failed to write system keyring: %w", err)
-		}
-
-		// 2. Locate language_server subprocesses
-		lsPIDs, err := FindLanguageServerDescendants(runningProc.PID)
-		if err == nil && len(lsPIDs) > 0 {
-			// Hot switch attempt: kill language_server subprocesses
-			for _, pid := range lsPIDs {
-				_ = KillPID(pid)
-			}
-
-			// Best-effort post-kill re-assert write
-			_ = cred.WriteClientCredential(payload)
-
-			// Wait for respawn
-			if WaitForLanguageServerRespawn(runningProc.PID, 15*time.Second) {
-				// Verify readback
-				readback, err := cred.ReadClientCredential()
-				if err != nil || readback == nil || readback.Token.RefreshToken != payload.Token.RefreshToken {
-					return nil, errors.New("凭据写入后回读校验失败")
-				}
-				return &SwitchResult{
-					Success:     true,
-					HotSwitched: true,
-					Message:     "凭据已更新",
-				}, nil
+	if version == "" || !IsModernVersion(version) {
+		for _, dbPath := range FindCandidateLegacyDBPaths(os.Getenv("APPDATA"), clientPath) {
+			if cs.dbSync.ValidateDBSchema(dbPath) == nil {
+				return cs.switchLegacy(payload, clientPath, dbPath, deviceProfile)
 			}
 		}
-
-		// Hot switch degraded or not possible: full restart
-		// Capture command line args before killing
-		cmdLine := GetProcessCommandLine(runningProc.PID)
-		activeArgs := ParseCommandLineArgs(cmdLine)
-
-		_ = KillProcessTree(runningProc.PID)
-		_ = WaitForProcessExit(runningProc.PID, 10*time.Second)
-
-		// Sweep orphan language_server processes
-		SweepOrphanLanguageServers()
-
-		// Post-kill re-assert write
-		_ = cred.WriteClientCredential(payload)
-
-		// Relaunch with captured args
-		_ = LaunchClient(clientPath, activeArgs...)
-
-		// Verify readback
-		readback, err := cred.ReadClientCredential()
-		if err != nil || readback == nil || readback.Token.RefreshToken != payload.Token.RefreshToken {
-			return nil, errors.New("凭据写入后回读校验失败")
-		}
-
-		return &SwitchResult{
-			Success:          true,
-			ClientRelaunched: true,
-			Message:          "凭据已更新",
-		}, nil
 	}
-
-	// Client was not running: write credential and launch
-	if err := cred.WriteClientCredential(payload); err != nil {
-		return nil, fmt.Errorf("failed to write system keyring: %w", err)
+	profile, err := cs.accountProfile(accountID)
+	if err != nil {
+		return nil, err
 	}
-
-	SweepOrphanLanguageServers()
-	_ = LaunchClient(clientPath)
-
-	// Verify readback
-	readback, err := cred.ReadClientCredential()
-	if err != nil || readback == nil || readback.Token.RefreshToken != payload.Token.RefreshToken {
-		return nil, errors.New("凭据写入后回读校验失败")
-	}
-
-	return &SwitchResult{
-		Success:          true,
-		ClientRelaunched: true,
-		Message:          "凭据已更新",
-	}, nil
+	return cs.switchModern(payload, clientPath, profile, deviceProfile)
 }
 
-func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPath, dbPath string) (*SwitchResult, error) {
-	// Close running client if any (graceful close + timeout check)
-	var activeArgs []string
-	runningProc, err := FindRunningAntigravityMain()
-	if err == nil && runningProc != nil {
-		cmdLine := GetProcessCommandLine(runningProc.PID)
-		activeArgs = ParseCommandLineArgs(cmdLine)
+func (cs *ClientSwitcher) accountProfile(accountID string) (string, error) {
+	id, err := uuid.Parse(accountID)
+	if err != nil || id == uuid.Nil {
+		return "", errors.New("账号 ID 无效，无法打开独立环境")
+	}
+	dir := filepath.Join(cs.profileRoot, id.String())
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return "", fmt.Errorf("创建账号环境失败: %w", err)
+	}
+	return dir, nil
+}
 
-		// Attempt graceful close without /F
-		_ = ClosePIDGraceful(runningProc.PID)
+func (cs *ClientSwitcher) stopClient(clientPath string, timeout time.Duration, recovery *switchRecovery) ([]string, error) {
+	proc, err := cs.findMain()
+	if err != nil {
+		return nil, fmt.Errorf("检测客户端进程失败: %w", err)
+	}
+	if proc != nil && !strings.EqualFold(proc.ExePath, clientPath) {
+		return nil, errors.New("运行中的 Antigravity 与设置的客户端路径不一致，请先关闭客户端")
+	}
+	if proc == nil {
+		return nil, nil
+	}
+	cmdLine := GetProcessCommandLine(proc.PID)
+	if cmdLine == "" {
+		return nil, errors.New("无法读取启动参数，请先手动退出 Antigravity 后再切换")
+	}
+	args := ParseCommandLineArgs(cmdLine)
+	if err := closeAndWait(proc.PID, timeout); err != nil {
+		return nil, err
+	}
+	recovery.reopen = func() error {
+		previous, err := LaunchClient(clientPath, args...)
+		if err != nil {
+			return err
+		}
+		return previous.Release()
+	}
+	return args, nil
+}
 
-		// Wait up to 15s for normal exit
-		if !WaitForProcessExit(runningProc.PID, 15*time.Second) {
-			return nil, errors.New("旧版客户端正常关闭超时，请先手动关闭 Antigravity 客户端后再切换")
+func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPath, profile string, deviceProfile device.Profile) (_ *SwitchResult, resultErr error) {
+	update, err := cred.PrepareClientUpdate(payload)
+	if err != nil {
+		return nil, err
+	}
+
+	// Electron selects its configuration and session cache at process startup.
+	recovery := switchRecovery{undoCredential: update.Rollback}
+	args, err := cs.stopClient(clientPath, 10*time.Second, &recovery)
+	if err != nil {
+		return nil, err
+	}
+	defer recovery.finish(&resultErr)
+	if err := recovery.clearSessionCaches(profile); err != nil {
+		return nil, fmt.Errorf("清理旧会话缓存失败: %w", err)
+	}
+	if err := update.Apply(); err != nil {
+		return nil, err
+	}
+	if err := recovery.captureStorage(filepath.Join(profile, "User", "globalStorage")); err != nil {
+		return nil, fmt.Errorf("备份客户端配置失败: %w", err)
+	}
+	// Inject the account's persistent device fingerprint into its isolated Electron profile before launch.
+	if err := device.ApplyToGlobalStorageDir(filepath.Join(profile, "User", "globalStorage"), deviceProfile); err != nil {
+		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
+	}
+	recovery.launched, err = LaunchClient(clientPath, profileLaunchArgs(args, profile)...)
+	if err != nil {
+		return nil, fmt.Errorf("启动 Antigravity 失败: %w", err)
+	}
+	if !WaitForLanguageServer(uint32(recovery.launched.Pid), 20*time.Second) {
+		return nil, errors.New("未检测到新客户端的语言服务，请检查 Antigravity 启动状态")
+	}
+	if err := verifyActiveAccount(payload); err != nil {
+		return nil, err
+	}
+	return &SwitchResult{Success: true, ClientRelaunched: true, Message: "已打开账号独立环境"}, nil
+}
+
+// Do not replay the previous profile, cache paths, project arguments or login URLs.
+func profileLaunchArgs(previous []string, profile string) []string {
+	args := []string{"--user-data-dir=" + profile}
+	for _, arg := range previous {
+		flag, _, _ := strings.Cut(arg, "=")
+		switch flag {
+		case "--lang", "--disable-gpu", "--force-device-scale-factor", "--remote-debugging-port":
+			args = append(args, arg)
 		}
 	}
+	return args
+}
+
+func verifyActiveAccount(want *cred.CredentialPayload) error {
+	got, err := cred.ReadClientCredential()
+	if err != nil || got.Token.RefreshToken != want.Token.RefreshToken || !strings.EqualFold(got.IDTokenEmail, want.IDTokenEmail) {
+		return errors.New("客户端当前凭据与目标账号不一致")
+	}
+	return nil
+}
+
+func (r *switchRecovery) clearSessionCaches(profile string) error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	gemini := filepath.Join(home, ".gemini")
+	for _, path := range []string{
+		filepath.Join(profile, "credential-user-scope"),
+		filepath.Join(gemini, "credential-user-scope"),
+		filepath.Join(gemini, "needs-auth-cache.json"),
+		filepath.Join(gemini, "antigravity", "credential-user-scope"),
+		filepath.Join(gemini, "antigravity", "needs-auth-cache.json"),
+	} {
+		if err := r.capture(path); err != nil {
+			return err
+		}
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPath, dbPath string, deviceProfile device.Profile) (_ *SwitchResult, resultErr error) {
+	var recovery switchRecovery
+	activeArgs, err := cs.stopClient(clientPath, 15*time.Second, &recovery)
+	if err != nil {
+		return nil, err
+	}
+	defer recovery.finish(&resultErr)
 
 	expiryTime := payload.ParseExpiry()
 	expirySecs := expiryTime.Unix()
@@ -188,7 +207,13 @@ func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPa
 		expirySecs = time.Now().Add(1 * time.Hour).Unix()
 	}
 
-	err = cs.dbSync.InjectLegacyToken(
+	if err := recovery.captureStorage(filepath.Dir(dbPath)); err != nil {
+		return nil, fmt.Errorf("备份旧版数据库失败: %w", err)
+	}
+	if recovery.db == nil {
+		return nil, errors.New("旧版数据库已不存在")
+	}
+	err = cs.dbSync.injectInTransaction(
 		dbPath,
 		payload.Token.AccessToken,
 		payload.Token.RefreshToken,
@@ -206,8 +231,15 @@ func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPa
 		return nil, errors.New("旧版数据库写入后回读校验失败")
 	}
 
+	// Inject the account's persistent device fingerprint next to the legacy state.vscdb.
+	if err := device.ApplyToGlobalStorageDir(filepath.Dir(dbPath), deviceProfile); err != nil {
+		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
+	}
+
 	if clientPath != "" {
-		_ = LaunchClient(clientPath, activeArgs...)
+		if recovery.launched, err = LaunchClient(clientPath, activeArgs...); err != nil {
+			return nil, fmt.Errorf("启动 Antigravity 失败: %w", err)
+		}
 	}
 
 	return &SwitchResult{
@@ -221,6 +253,9 @@ func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPa
 func (cs *ClientSwitcher) ReadCurrentClientCredential(clientOverridePath string) (*cred.CredentialPayload, error) {
 	// 1. Try modern credential first
 	c, err := cred.ReadClientCredential()
+	if err != nil && !errors.Is(err, cred.ErrNotFound) {
+		return nil, err
+	}
 	if err == nil && c != nil && c.Token.RefreshToken != "" {
 		return c, nil
 	}

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"graviton/internal/device"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -215,4 +217,28 @@ func TestStorage_MigrateLegacyCodeToolDir(t *testing.T) {
 	sf, _, err := newSM.LoadSettings()
 	require.NoError(t, err)
 	assert.Equal(t, "light", sf.Theme)
+}
+
+func TestStorage_DeviceProfileRoundTrip(t *testing.T) {
+	sm, err := NewStorageManager(t.TempDir())
+	require.NoError(t, err)
+
+	profile := &device.Profile{
+		MachineID:    "auth0|user_test",
+		MacMachineID: "11111111-1111-4111-8111-111111111111",
+		DevDeviceID:  "22222222-2222-4222-8222-222222222222",
+		SqmID:        "{33333333-3333-4333-8333-333333333333}",
+	}
+	require.NoError(t, sm.SaveAccounts([]AccountRecord{
+		{ID: "acc-with-profile", Email: "a@example.com", Name: "A", DeviceProfile: profile},
+		{ID: "acc-without-profile", Email: "b@example.com", Name: "B"},
+	}))
+
+	loaded, report, err := sm.LoadAccounts()
+	require.NoError(t, err)
+	assert.Empty(t, report)
+	require.Len(t, loaded, 2)
+	require.NotNil(t, loaded[0].DeviceProfile)
+	assert.Equal(t, *profile, *loaded[0].DeviceProfile)
+	assert.Nil(t, loaded[1].DeviceProfile)
 }

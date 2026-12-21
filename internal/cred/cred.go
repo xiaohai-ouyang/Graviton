@@ -90,11 +90,14 @@ func ReadAccountCredential(accountID string) (*CredentialPayload, error) {
 
 // WriteAccountCredential writes the independent credential for a Graviton account.
 func WriteAccountCredential(accountID string, payload *CredentialPayload) error {
-	userName := payload.IDTokenEmail
-	if userName == "" {
-		userName = DefaultUserName
+	return WriteCredential(BuildAccountTarget(accountID), accountUser(payload), payload)
+}
+
+func accountUser(payload *CredentialPayload) string {
+	if payload.IDTokenEmail == "" {
+		return DefaultUserName
 	}
-	return WriteCredential(BuildAccountTarget(accountID), userName, payload)
+	return payload.IDTokenEmail
 }
 
 // DeleteAccountCredential deletes the independent credential for a Graviton account
@@ -106,16 +109,6 @@ func DeleteAccountCredential(accountID string) error {
 		return nil
 	}
 	return err
-}
-
-// ReadClientCredential reads the active Antigravity credential (gemini:antigravity).
-func ReadClientCredential() (*CredentialPayload, error) {
-	return ReadCredential(TargetGeminiAntigravity)
-}
-
-// WriteClientCredential writes the active Antigravity credential (gemini:antigravity).
-func WriteClientCredential(payload *CredentialPayload) error {
-	return WriteCredential(TargetGeminiAntigravity, DefaultUserName, payload)
 }
 
 // ExtractEmailFromIDToken extracts the email claim from a Google JWT ID token without network calls.
@@ -146,6 +139,12 @@ func ReadCredential(target string) (*CredentialPayload, error) {
 	if err != nil {
 		return nil, err
 	}
+	if target == unifiedTarget {
+		raw, _, err = decodeUnified(raw)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var payload CredentialPayload
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, fmt.Errorf("failed to parse credential JSON: %w", err)
@@ -164,4 +163,3 @@ func WriteCredential(target string, userName string, payload *CredentialPayload)
 	}
 	return WriteRaw(target, userName, data)
 }
-

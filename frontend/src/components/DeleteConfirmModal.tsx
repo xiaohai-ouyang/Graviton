@@ -45,7 +45,7 @@ export const DeleteConfirmModal: React.FC = () => {
                 即将删除账号 <strong className="font-semibold text-neutral-800 dark:text-neutral-200">{deletingAccount?.email}</strong> 的收录记录及其独立凭据。
                 <br /><br />
                 <span className="text-neutral-500 dark:text-neutral-400">
-                  注意：此操作作用范围仅为 <strong>Graviton 本地记录</strong>，绝不会影响 Antigravity 客户端中当前正在使用的登录状态。
+                  当前登录状态会保留。独立环境中的配置和会话缓存也会保留，重新收录时将创建新环境。
                 </span>
               </Dialog.Description>
             </div>

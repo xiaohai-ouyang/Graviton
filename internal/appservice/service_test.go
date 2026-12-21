@@ -1,6 +1,7 @@
 package appservice
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"graviton/internal/cred"
+	"graviton/internal/device"
 	"graviton/internal/quota"
 	"graviton/internal/storage"
 
@@ -179,6 +181,67 @@ func TestAppService_RefreshAllQuotas(t *testing.T) {
 		seen[id] = true
 	}
 	assert.Len(t, seen, 3)
+}
+
+func TestEnsureAccountDeviceProfile(t *testing.T) {
+	acc := &storage.AccountRecord{ID: "acc"}
+	require.NoError(t, ensureAccountDeviceProfile(acc))
+	require.NotNil(t, acc.DeviceProfile)
+	assert.True(t, acc.DeviceProfile.Complete())
+	first := *acc.DeviceProfile
+
+	// Complete fingerprint stays bound to the account.
+	require.NoError(t, ensureAccountDeviceProfile(acc))
+	assert.Equal(t, first, *acc.DeviceProfile)
+
+	// Incomplete legacy data is replaced with a fresh complete profile.
+	acc.DeviceProfile = &device.Profile{MachineID: "partial"}
+	require.NoError(t, ensureAccountDeviceProfile(acc))
+	assert.True(t, acc.DeviceProfile.Complete())
+	assert.NotEqual(t, "partial", acc.DeviceProfile.MachineID)
+}
+
+func TestAppService_SaveAccountPreservesBoundDeviceProfile(t *testing.T) {
+	server := newMockOAuthAndQuotaServer(t)
+	defer server.Close()
+
+	sm, err := storage.NewStorageManager(t.TempDir())
+	require.NoError(t, err)
+	svc := NewAppService(sm, server.Client())
+	svc.oauthSvc.UserInfoURL = server.URL + "/userinfo"
+	svc.quotaSvc.LoadProjectEndpoints = []string{server.URL + "/quota"}
+	svc.quotaSvc.AvailableModelEndpoints = []string{server.URL + "/quota"}
+	svc.quotaSvc.QuotaSummaryEndpoints = []string{server.URL + "/quota"}
+
+	payload := &cred.CredentialPayload{
+		Token: cred.TokenInfo{
+			AccessToken:  "mock-access-token",
+			TokenType:    "Bearer",
+			RefreshToken: "1//0good-refresh",
+			Expiry:       time.Now().Add(time.Hour).UTC().Format(time.RFC3339),
+		},
+		IDTokenEmail: "oauth-user@example.com",
+	}
+
+	acc, err := svc.saveAccountFromCredential(context.Background(), payload, false)
+	require.NoError(t, err)
+	require.NotNil(t, acc)
+	defer func() { _ = cred.DeleteAccountCredential(acc.ID) }()
+
+	accounts := getAccounts(sm)
+	require.Len(t, accounts, 1)
+	require.NotNil(t, accounts[0].DeviceProfile)
+	assert.True(t, accounts[0].DeviceProfile.Complete())
+	bound := *accounts[0].DeviceProfile
+
+	// Re-capturing / re-importing the same account must keep its bound fingerprint.
+	acc2, err := svc.saveAccountFromCredential(context.Background(), payload, false)
+	require.NoError(t, err)
+	assert.Equal(t, acc.ID, acc2.ID)
+	accounts = getAccounts(sm)
+	require.Len(t, accounts, 1)
+	require.NotNil(t, accounts[0].DeviceProfile)
+	assert.Equal(t, bound, *accounts[0].DeviceProfile)
 }
 
 func getAccounts(sm *storage.StorageManager) []storage.AccountRecord {

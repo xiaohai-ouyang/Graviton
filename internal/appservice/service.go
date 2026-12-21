@@ -11,6 +11,7 @@ import (
 
 	"graviton/internal/client"
 	"graviton/internal/cred"
+	"graviton/internal/device"
 	"graviton/internal/oauth"
 	"graviton/internal/quota"
 	"graviton/internal/storage"
@@ -34,20 +35,20 @@ func NewAppError(code, message string) *AppError {
 
 // AccountDisplay is the frontend projection of an account (credentials are NEVER included).
 type AccountDisplay struct {
-	ID                  string                `json:"id"`
-	Email               string                `json:"email"`
-	Name                string                `json:"name"`
-	IsCurrent           bool                  `json:"isCurrent"`
-	SubscriptionTier    string                `json:"subscriptionTier"`
-	RemainingPercentage int                   `json:"remainingPercentage"`
-	ResetTime           string                `json:"resetTime"`
-	LastRefreshedAt     string                `json:"lastRefreshedAt"`
-	LastSwitchedAt      string                `json:"lastSwitchedAt"`
-	CreatedAt           string                `json:"createdAt"`
-	Groups              []storage.QuotaGroup  `json:"groups"`
-	Models              []storage.ModelQuota  `json:"models"`
-	IsForbidden         bool                  `json:"isForbidden"`
-	ErrorMessage        string                `json:"errorMessage"`
+	ID                  string               `json:"id"`
+	Email               string               `json:"email"`
+	Name                string               `json:"name"`
+	IsCurrent           bool                 `json:"isCurrent"`
+	SubscriptionTier    string               `json:"subscriptionTier"`
+	RemainingPercentage int                  `json:"remainingPercentage"`
+	ResetTime           string               `json:"resetTime"`
+	LastRefreshedAt     string               `json:"lastRefreshedAt"`
+	LastSwitchedAt      string               `json:"lastSwitchedAt"`
+	CreatedAt           string               `json:"createdAt"`
+	Groups              []storage.QuotaGroup `json:"groups"`
+	Models              []storage.ModelQuota `json:"models"`
+	IsForbidden         bool                 `json:"isForbidden"`
+	ErrorMessage        string               `json:"errorMessage"`
 }
 
 // BatchRefreshResult represents the result for a single account in a batch refresh.
@@ -93,7 +94,7 @@ func NewAppService(sm *storage.StorageManager, httpClient *http.Client) *AppServ
 		storageMgr: sm,
 		oauthSvc:   oauth.NewOAuthService(httpClient),
 		quotaSvc:   quota.NewQuotaService(httpClient),
-		switcher:   client.NewClientSwitcher(),
+		switcher:   client.NewClientSwitcher(sm.BaseDir()),
 		httpClient: httpClient,
 	}
 }
@@ -135,6 +136,19 @@ func toDisplay(r storage.AccountRecord, isCurrent bool) AccountDisplay {
 		IsForbidden:         r.Quota.IsForbidden,
 		ErrorMessage:        r.Quota.ErrorMessage,
 	}
+}
+
+// ensureAccountDeviceProfile keeps an existing complete fingerprint, otherwise binds a fresh one.
+func ensureAccountDeviceProfile(acc *storage.AccountRecord) error {
+	if acc.DeviceProfile != nil && acc.DeviceProfile.Complete() {
+		return nil
+	}
+	profile, err := device.Generate()
+	if err != nil {
+		return err
+	}
+	acc.DeviceProfile = &profile
+	return nil
 }
 
 // ListAccounts loads accounts from disk and flags the currently active client account.
@@ -205,7 +219,7 @@ func (s *AppService) CaptureCurrentAccount() (*AccountDisplay, error) {
 }
 
 // saveAccountFromCredential confirms identity via UserInfo, deduplicates by email,
-// persists the independent credential, fetches initial quota, and atomically saves accounts.toml.
+// fetches initial quota, then commits the credential and account record together.
 // Caller must hold s.opLock.
 func (s *AppService) saveAccountFromCredential(ctx context.Context, credPayload *cred.CredentialPayload, isCurrent bool) (*AccountDisplay, error) {
 	// Confirm identity via Google UserInfo
@@ -234,15 +248,8 @@ func (s *AppService) saveAccountFromCredential(ctx context.Context, credPayload 
 		}
 	}
 
-	isNew := false
 	if accountID == "" {
 		accountID = uuid.New().String()
-		isNew = true
-	}
-
-	// Save independent credential first
-	if err := cred.WriteAccountCredential(accountID, credPayload); err != nil {
-		return nil, NewAppError("CRED_ERROR", fmt.Sprintf("保存凭据失败: %v", err))
 	}
 
 	// Fetch quota snapshot
@@ -257,7 +264,6 @@ func (s *AppService) saveAccountFromCredential(ctx context.Context, credPayload 
 			// Retry once with force refresh
 			if forceRefreshed, _, rErr := s.oauthSvc.EnsureFreshToken(ctx, credPayload, true); rErr == nil {
 				credPayload = forceRefreshed
-				_ = cred.WriteAccountCredential(accountID, credPayload)
 				quotaSnap, _ = s.quotaSvc.FetchCompleteQuota(ctx, credPayload.Token.AccessToken, lastSnap)
 			}
 		}
@@ -275,22 +281,45 @@ func (s *AppService) saveAccountFromCredential(ctx context.Context, credPayload 
 	if existingIndex >= 0 {
 		record.CreatedAt = accounts[existingIndex].CreatedAt
 		record.LastSwitchedAt = accounts[existingIndex].LastSwitchedAt
+		if accounts[existingIndex].DeviceProfile != nil && accounts[existingIndex].DeviceProfile.Complete() {
+			record.DeviceProfile = accounts[existingIndex].DeviceProfile
+		}
+	}
+	if err := ensureAccountDeviceProfile(&record); err != nil {
+		return nil, NewAppError("DEVICE_PROFILE_FAILED", fmt.Sprintf("生成账号设备指纹失败: %v", err))
+	}
+	if existingIndex >= 0 {
 		accounts[existingIndex] = record
 	} else {
 		accounts = append(accounts, record)
 	}
 
-	// Atomic commit to accounts.toml
-	if err := s.storageMgr.SaveAccounts(accounts); err != nil {
-		// Rollback credential if new
-		if isNew {
-			_ = cred.DeleteAccountCredential(accountID)
+	if err := cred.SaveAccountWithCredential(accountID, credPayload, func() error {
+		return s.saveAccounts(accounts)
+	}); err != nil {
+		var appErr *AppError
+		if errors.As(err, &appErr) {
+			return nil, err
 		}
-		return nil, NewAppError("SAVE_FAILED", fmt.Sprintf("保存账号数据失败: %v", err))
+		return nil, NewAppError("CRED_ERROR", err.Error())
 	}
 
 	disp := toDisplay(record, isCurrent)
 	return &disp, nil
+}
+
+func (s *AppService) saveAccounts(accounts []storage.AccountRecord) error {
+	if err := s.storageMgr.SaveAccounts(accounts); err != nil {
+		return NewAppError("SAVE_FAILED", fmt.Sprintf("保存账号数据失败: %v", err))
+	}
+	return nil
+}
+
+func saveRefreshedCredential(id string, p *cred.CredentialPayload) error {
+	if err := cred.WriteAccountCredential(id, p); err != nil {
+		return NewAppError("CRED_ERROR", fmt.Sprintf("保存刷新后的账号凭据失败: %v", err))
+	}
+	return nil
 }
 
 // RefreshAccountQuota updates the quota for a single account.
@@ -331,7 +360,9 @@ func (s *AppService) RefreshAccountQuota(id string) (*AccountDisplay, error) {
 	if err != nil {
 		if errors.Is(err, oauth.ErrInvalidGrant) {
 			accounts[targetIndex].Quota.ErrorMessage = "登录已失效 (invalid_grant)，请在客户端重新登录后重新收录"
-			_ = s.storageMgr.SaveAccounts(accounts)
+			if err := s.saveAccounts(accounts); err != nil {
+				return nil, err
+			}
 			disp := toDisplay(accounts[targetIndex], false)
 			return &disp, nil
 		}
@@ -339,7 +370,9 @@ func (s *AppService) RefreshAccountQuota(id string) (*AccountDisplay, error) {
 	}
 	if tokenUpdated {
 		credPayload = refreshed
-		_ = cred.WriteAccountCredential(id, credPayload)
+		if err := saveRefreshedCredential(id, credPayload); err != nil {
+			return nil, err
+		}
 	}
 
 	// Fetch quota
@@ -349,13 +382,17 @@ func (s *AppService) RefreshAccountQuota(id string) (*AccountDisplay, error) {
 		// Force refresh once
 		if forceRefreshed, _, rErr := s.oauthSvc.EnsureFreshToken(ctx, credPayload, true); rErr == nil {
 			credPayload = forceRefreshed
-			_ = cred.WriteAccountCredential(id, credPayload)
+			if err := saveRefreshedCredential(id, credPayload); err != nil {
+				return nil, err
+			}
 			quotaSnap, _ = s.quotaSvc.FetchCompleteQuota(ctx, credPayload.Token.AccessToken, lastSnap)
 		}
 	}
 
 	accounts[targetIndex].Quota = quotaSnap
-	_ = s.storageMgr.SaveAccounts(accounts)
+	if err := s.saveAccounts(accounts); err != nil {
+		return nil, err
+	}
 
 	disp := toDisplay(accounts[targetIndex], false)
 	return &disp, nil
@@ -441,9 +478,20 @@ func (s *AppService) RefreshAllQuotasWithProgress(onProgress func(BatchRefreshRe
 				emit(res)
 				return
 			}
+			saveToken := func(p *cred.CredentialPayload) bool {
+				if err := saveRefreshedCredential(a.ID, p); err != nil {
+					res.ErrorMessage = err.Error()
+					res.Account = toDisplay(a, isCurrent)
+					emit(res)
+					return false
+				}
+				return true
+			}
 			if tokenUpdated {
 				credPayload = refreshed
-				_ = cred.WriteAccountCredential(a.ID, credPayload)
+				if !saveToken(credPayload) {
+					return
+				}
 			}
 
 			lastSnap := &a.Quota
@@ -451,7 +499,9 @@ func (s *AppService) RefreshAllQuotasWithProgress(onProgress func(BatchRefreshRe
 			if quotaErr != nil && errors.Is(quotaErr, quota.ErrUnauthorized) {
 				if forceRefreshed, _, rErr := s.oauthSvc.EnsureFreshToken(ctx, credPayload, true); rErr == nil {
 					credPayload = forceRefreshed
-					_ = cred.WriteAccountCredential(a.ID, credPayload)
+					if !saveToken(credPayload) {
+						return
+					}
 					quotaSnap, quotaErr = s.quotaSvc.FetchCompleteQuota(ctx, credPayload.Token.AccessToken, lastSnap)
 				}
 			}
@@ -487,7 +537,9 @@ func (s *AppService) RefreshAllQuotasWithProgress(onProgress func(BatchRefreshRe
 		}
 	}
 
-	_ = s.storageMgr.SaveAccounts(accounts)
+	if err := s.saveAccounts(accounts); err != nil {
+		return nil, err
+	}
 	return results, nil
 }
 
@@ -533,7 +585,20 @@ func (s *AppService) SwitchAccount(id string) (*client.SwitchResult, error) {
 		// Continue with current token if refresh fails
 	} else if tokenUpdated {
 		credPayload = refreshed
-		_ = cred.WriteAccountCredential(id, credPayload)
+		if err := saveRefreshedCredential(id, credPayload); err != nil {
+			return nil, err
+		}
+	}
+
+	// Ensure the account has a persistent device fingerprint before switching (migrates older records).
+	needsProfileSave := accounts[targetIndex].DeviceProfile == nil || !accounts[targetIndex].DeviceProfile.Complete()
+	if err := ensureAccountDeviceProfile(&accounts[targetIndex]); err != nil {
+		return nil, NewAppError("DEVICE_PROFILE_FAILED", fmt.Sprintf("生成账号设备指纹失败: %v", err))
+	}
+	if needsProfileSave {
+		if err := s.storageMgr.SaveAccounts(accounts); err != nil {
+			return nil, NewAppError("SAVE_FAILED", fmt.Sprintf("保存账号设备指纹失败: %v", err))
+		}
 	}
 
 	settings, _, _ := s.storageMgr.LoadSettings()
@@ -543,7 +608,7 @@ func (s *AppService) SwitchAccount(id string) (*client.SwitchResult, error) {
 	}
 
 	// Perform switch
-	switchResult, err := s.switcher.SwitchAccount(credPayload, clientPath)
+	switchResult, err := s.switcher.SwitchAccount(credPayload, clientPath, accounts[targetIndex].ID, *accounts[targetIndex].DeviceProfile)
 	if err != nil {
 		return nil, NewAppError("SWITCH_FAILED", fmt.Sprintf("切换账号失败: %v", err))
 	}
@@ -551,7 +616,9 @@ func (s *AppService) SwitchAccount(id string) (*client.SwitchResult, error) {
 	// Update last switched timestamp
 	nowStr := time.Now().UTC().Format(time.RFC3339)
 	accounts[targetIndex].LastSwitchedAt = nowStr
-	_ = s.storageMgr.SaveAccounts(accounts)
+	if err := s.storageMgr.SaveAccounts(accounts); err != nil {
+		return nil, NewAppError("SWITCH_HISTORY_FAILED", fmt.Sprintf("账号已切换，但未能保存切换时间: %v", err))
+	}
 
 	return switchResult, nil
 }

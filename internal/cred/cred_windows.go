@@ -46,9 +46,14 @@ type credentialW struct {
 
 // ReadRaw reads the raw bytes of a generic credential from Windows Credential Manager.
 func ReadRaw(target string) ([]byte, error) {
+	data, _, err := readEntry(target)
+	return data, err
+}
+
+func readEntry(target string) ([]byte, string, error) {
 	targetPtr, err := windows.UTF16PtrFromString(target)
 	if err != nil {
-		return nil, fmt.Errorf("invalid target string: %w", err)
+		return nil, "", fmt.Errorf("invalid target string: %w", err)
 	}
 
 	var pCred *credentialW
@@ -61,20 +66,24 @@ func ReadRaw(target string) ([]byte, error) {
 	if r1 == 0 {
 		errno, ok := errSys.(windows.Errno)
 		if ok && errno == ERROR_NOT_FOUND {
-			return nil, ErrNotFound
+			return nil, "", ErrNotFound
 		}
-		return nil, fmt.Errorf("CredReadW failed for target '%s': %w", target, errSys)
+		return nil, "", fmt.Errorf("CredReadW failed for target '%s': %w", target, errSys)
 	}
 	defer procCredFree.Call(uintptr(unsafe.Pointer(pCred)))
 
-	if pCred == nil || pCred.credentialBlobSize == 0 || pCred.credentialBlob == nil {
-		return []byte{}, nil
+	if pCred == nil {
+		return nil, "", ErrNotFound
+	}
+	user := windows.UTF16PtrToString(pCred.userName)
+	if pCred.credentialBlobSize == 0 || pCred.credentialBlob == nil {
+		return []byte{}, user, nil
 	}
 
 	blob := unsafe.Slice(pCred.credentialBlob, pCred.credentialBlobSize)
 	result := make([]byte, len(blob))
 	copy(result, blob)
-	return result, nil
+	return result, user, nil
 }
 
 // WriteRaw writes raw bytes to Windows Credential Manager.
@@ -112,9 +121,7 @@ func WriteRaw(target string, userName string, data []byte) error {
 		userName:           userPtr,
 	}
 
-	// Delete old entry first to ensure clean state
-	_ = DeleteRaw(target)
-
+	// CredWriteW replaces an existing target. Keep the old value if the write fails.
 	r1, _, errSys := procCredWriteW.Call(
 		uintptr(unsafe.Pointer(&cred)),
 		0,
