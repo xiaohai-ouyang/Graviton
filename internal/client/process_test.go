@@ -5,15 +5,68 @@ package client
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"graviton/internal/cred"
 	"graviton/internal/device"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/windows"
 )
+
+func TestDesktopLifecycleSettings(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("APPDATA", root)
+	dir := filepath.Join(root, "Antigravity")
+	require.NoError(t, os.Mkdir(dir, 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "app_storage.json"),
+		[]byte(`{"runInBackground":"true","ide-install-wizard-shown":"true"}`), 0600))
+	require.True(t, profileFlag(activeProfileDir(nil), "runInBackground"))
+	require.Equal(t, 20*time.Second, startupTimeout(dir))
+
+	other := filepath.Join(root, "独立 环境")
+	require.NoError(t, os.Mkdir(other, 0700))
+	require.Equal(t, 5*time.Minute, startupTimeout(other))
+	require.NoError(t, os.WriteFile(filepath.Join(other, "app_storage.json"),
+		[]byte(`{"runInBackground":false,"ide-install-wizard-shown":"false"}`), 0600))
+	for _, args := range [][]string{{"--user-data-dir=" + other}, {"--lang=zh", "--user-data-dir", other}} {
+		require.Equal(t, other, activeProfileDir(args))
+		require.False(t, profileFlag(activeProfileDir(args), "runInBackground"))
+		require.Equal(t, 5*time.Minute, startupTimeout(activeProfileDir(args)))
+	}
+}
+
+func TestWaitForClientExit(t *testing.T) {
+	// A manual-reset event models the process handle without closing a real client.
+	h, err := windows.CreateEvent(nil, 1, 0, nil)
+	require.NoError(t, err)
+	defer windows.CloseHandle(h)
+	require.ErrorContains(t, waitForClientExit(h, 0, nil), "仍在运行")
+	require.ErrorContains(t, waitForClientExit(h, 0, func() bool { return false }), "已取消")
+	require.NoError(t, waitForClientExit(h, time.Millisecond, func() bool {
+		require.NoError(t, windows.SetEvent(h))
+		return true
+	}))
+	require.NoError(t, waitForClientExit(h, 0, func() bool {
+		t.Fatal("进程已退出时不应弹窗")
+		return false
+	}))
+}
+
+func TestWaitForLanguageServerStopsOnExit(t *testing.T) {
+	// Use an empty test subprocess so no desktop or real account is involved.
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	require.NoError(t, cmd.Start())
+	start := time.Now()
+	ready := WaitForLanguageServer(uint32(cmd.Process.Pid), 10*time.Second)
+	require.NoError(t, cmd.Wait())
+	require.False(t, ready)
+	require.Less(t, time.Since(start), 10*time.Second)
+}
 
 func TestAccountProfileIsolation(t *testing.T) {
 	base := filepath.Join(t.TempDir(), "用户 数据")
