@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"graviton/internal/device"
-
 	toml "github.com/pelletier/go-toml/v2"
 )
 
@@ -59,13 +57,14 @@ type QuotaSnapshot struct {
 
 // AccountRecord represents a single account saved in accounts.toml.
 type AccountRecord struct {
-	ID             string          `toml:"id" json:"id"`
-	Email          string          `toml:"email" json:"email"`
-	Name           string          `toml:"name" json:"name"`
-	LastSwitchedAt string          `toml:"last_switched_at,omitempty" json:"lastSwitchedAt,omitempty"`
-	CreatedAt      string          `toml:"created_at" json:"createdAt"`
-	DeviceProfile  *device.Profile `toml:"device_profile,omitempty" json:"deviceProfile,omitempty"`
-	Quota          QuotaSnapshot   `toml:"quota" json:"quota"`
+	ID             string `toml:"id" json:"id"`
+	Email          string `toml:"email" json:"email"`
+	Name           string `toml:"name" json:"name"`
+	LastSwitchedAt string `toml:"last_switched_at,omitempty" json:"lastSwitchedAt,omitempty"`
+	CreatedAt      string `toml:"created_at" json:"createdAt"`
+	// Keep rc.20 metadata opaque on save for downgrade compatibility.
+	LegacyMetadata map[string]string `toml:"device_profile,omitempty" json:"-"`
+	Quota          QuotaSnapshot     `toml:"quota" json:"quota"`
 }
 
 // AccountsFile represents the structure of accounts.toml.

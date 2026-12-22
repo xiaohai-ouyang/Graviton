@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"graviton/internal/cred"
-	"graviton/internal/device"
 	"graviton/internal/quota"
 	"graviton/internal/storage"
 
@@ -183,25 +182,7 @@ func TestAppService_RefreshAllQuotas(t *testing.T) {
 	assert.Len(t, seen, 3)
 }
 
-func TestEnsureAccountDeviceProfile(t *testing.T) {
-	acc := &storage.AccountRecord{ID: "acc"}
-	require.NoError(t, ensureAccountDeviceProfile(acc))
-	require.NotNil(t, acc.DeviceProfile)
-	assert.True(t, acc.DeviceProfile.Complete())
-	first := *acc.DeviceProfile
-
-	// Complete fingerprint stays bound to the account.
-	require.NoError(t, ensureAccountDeviceProfile(acc))
-	assert.Equal(t, first, *acc.DeviceProfile)
-
-	// Incomplete legacy data is replaced with a fresh complete profile.
-	acc.DeviceProfile = &device.Profile{MachineID: "partial"}
-	require.NoError(t, ensureAccountDeviceProfile(acc))
-	assert.True(t, acc.DeviceProfile.Complete())
-	assert.NotEqual(t, "partial", acc.DeviceProfile.MachineID)
-}
-
-func TestAppService_SaveAccountPreservesBoundDeviceProfile(t *testing.T) {
+func TestAppService_ReimportPreservesLegacyMetadata(t *testing.T) {
 	server := newMockOAuthAndQuotaServer(t)
 	defer server.Close()
 
@@ -230,18 +211,16 @@ func TestAppService_SaveAccountPreservesBoundDeviceProfile(t *testing.T) {
 
 	accounts := getAccounts(sm)
 	require.Len(t, accounts, 1)
-	require.NotNil(t, accounts[0].DeviceProfile)
-	assert.True(t, accounts[0].DeviceProfile.Complete())
-	bound := *accounts[0].DeviceProfile
+	require.Empty(t, accounts[0].LegacyMetadata)
+	accounts[0].LegacyMetadata = map[string]string{"legacy": "unchanged"}
+	require.NoError(t, sm.SaveAccounts(accounts))
 
-	// Re-capturing / re-importing the same account must keep its bound fingerprint.
 	acc2, err := svc.saveAccountFromCredential(context.Background(), payload, false)
 	require.NoError(t, err)
 	assert.Equal(t, acc.ID, acc2.ID)
 	accounts = getAccounts(sm)
 	require.Len(t, accounts, 1)
-	require.NotNil(t, accounts[0].DeviceProfile)
-	assert.Equal(t, bound, *accounts[0].DeviceProfile)
+	assert.Equal(t, map[string]string{"legacy": "unchanged"}, accounts[0].LegacyMetadata)
 }
 
 func getAccounts(sm *storage.StorageManager) []storage.AccountRecord {

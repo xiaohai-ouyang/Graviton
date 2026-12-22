@@ -11,7 +11,6 @@ import (
 
 	"graviton/internal/client"
 	"graviton/internal/cred"
-	"graviton/internal/device"
 	"graviton/internal/oauth"
 	"graviton/internal/quota"
 	"graviton/internal/storage"
@@ -136,19 +135,6 @@ func toDisplay(r storage.AccountRecord, isCurrent bool) AccountDisplay {
 		IsForbidden:         r.Quota.IsForbidden,
 		ErrorMessage:        r.Quota.ErrorMessage,
 	}
-}
-
-// ensureAccountDeviceProfile keeps an existing complete fingerprint, otherwise binds a fresh one.
-func ensureAccountDeviceProfile(acc *storage.AccountRecord) error {
-	if acc.DeviceProfile != nil && acc.DeviceProfile.Complete() {
-		return nil
-	}
-	profile, err := device.Generate()
-	if err != nil {
-		return err
-	}
-	acc.DeviceProfile = &profile
-	return nil
 }
 
 // ListAccounts loads accounts from disk and flags the currently active client account.
@@ -281,14 +267,7 @@ func (s *AppService) saveAccountFromCredential(ctx context.Context, credPayload 
 	if existingIndex >= 0 {
 		record.CreatedAt = accounts[existingIndex].CreatedAt
 		record.LastSwitchedAt = accounts[existingIndex].LastSwitchedAt
-		if accounts[existingIndex].DeviceProfile != nil && accounts[existingIndex].DeviceProfile.Complete() {
-			record.DeviceProfile = accounts[existingIndex].DeviceProfile
-		}
-	}
-	if err := ensureAccountDeviceProfile(&record); err != nil {
-		return nil, NewAppError("DEVICE_PROFILE_FAILED", fmt.Sprintf("生成账号设备指纹失败: %v", err))
-	}
-	if existingIndex >= 0 {
+		record.LegacyMetadata = accounts[existingIndex].LegacyMetadata
 		accounts[existingIndex] = record
 	} else {
 		accounts = append(accounts, record)
@@ -590,17 +569,6 @@ func (s *AppService) SwitchAccount(id string) (*client.SwitchResult, error) {
 		}
 	}
 
-	// Ensure the account has a persistent device fingerprint before switching (migrates older records).
-	needsProfileSave := accounts[targetIndex].DeviceProfile == nil || !accounts[targetIndex].DeviceProfile.Complete()
-	if err := ensureAccountDeviceProfile(&accounts[targetIndex]); err != nil {
-		return nil, NewAppError("DEVICE_PROFILE_FAILED", fmt.Sprintf("生成账号设备指纹失败: %v", err))
-	}
-	if needsProfileSave {
-		if err := s.storageMgr.SaveAccounts(accounts); err != nil {
-			return nil, NewAppError("SAVE_FAILED", fmt.Sprintf("保存账号设备指纹失败: %v", err))
-		}
-	}
-
 	settings, _, _ := s.storageMgr.LoadSettings()
 	clientPath := ""
 	if settings != nil {
@@ -608,7 +576,7 @@ func (s *AppService) SwitchAccount(id string) (*client.SwitchResult, error) {
 	}
 
 	// Perform switch
-	switchResult, err := s.switcher.SwitchAccount(credPayload, clientPath, accounts[targetIndex].ID, *accounts[targetIndex].DeviceProfile)
+	switchResult, err := s.switcher.SwitchAccount(credPayload, clientPath, accounts[targetIndex].ID)
 	if err != nil {
 		return nil, NewAppError("SWITCH_FAILED", fmt.Sprintf("切换账号失败: %v", err))
 	}

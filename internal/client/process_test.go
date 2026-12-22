@@ -10,9 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"graviton/internal/cred"
-	"graviton/internal/device"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sys/windows"
@@ -142,17 +139,8 @@ func TestClientSwitcher_NilPayloadValidation(t *testing.T) {
 	require.NotNil(t, switcher)
 
 	// Nil payload should fail with clear error
-	_, err := switcher.SwitchAccount(nil, "", "", device.Profile{})
+	_, err := switcher.SwitchAccount(nil, "", "")
 	assert.Error(t, err)
-}
-
-func TestClientSwitcher_RejectsIncompleteDeviceProfile(t *testing.T) {
-	switcher := NewClientSwitcher(t.TempDir())
-	_, err := switcher.SwitchAccount(&cred.CredentialPayload{
-		Token: cred.TokenInfo{AccessToken: "a", RefreshToken: "r"},
-	}, "", "36283d32-f9eb-4075-b279-25056cb83822", device.Profile{})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "设备指纹不完整")
 }
 
 func TestDetectClientPath_NonExistentOverride(t *testing.T) {

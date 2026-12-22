@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"graviton/internal/device"
 )
 
 func TestLegacyDetectionFailureStopsBeforeWrite(t *testing.T) {
@@ -16,7 +15,7 @@ func TestLegacyDetectionFailureStopsBeforeWrite(t *testing.T) {
 	expected := errors.New("snapshot failed")
 	cs.findMain = func() (*ProcessInfo, error) { return nil, expected }
 	path := filepath.Join(t.TempDir(), "state.vscdb")
-	_, err := cs.switchLegacy(nil, "client.exe", path, device.Profile{})
+	_, err := cs.switchLegacy(nil, "client.exe", path)
 	require.ErrorIs(t, err, expected)
 	require.NoFileExists(t, path)
 }

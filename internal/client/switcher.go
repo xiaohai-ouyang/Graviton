@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"graviton/internal/cred"
-	"graviton/internal/device"
 
 	"github.com/google/uuid"
 )
@@ -39,15 +38,12 @@ func NewClientSwitcher(baseDir string) *ClientSwitcher {
 }
 
 // SwitchAccount executes account switching according to client version and runtime status.
-func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientOverridePath, accountID string, deviceProfile device.Profile) (*SwitchResult, error) {
+func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientOverridePath, accountID string) (*SwitchResult, error) {
 	if payload == nil {
 		return nil, errors.New("cannot switch: nil credential payload")
 	}
 	if payload.Token.RefreshToken == "" || payload.Token.AccessToken == "" {
 		return nil, errors.New("目标账号凭据不完整，请重新收录")
-	}
-	if !deviceProfile.Complete() {
-		return nil, errors.New("账号设备指纹不完整，请重新收录该账号")
 	}
 
 	clientPath, err := DetectClientPath(clientOverridePath)
@@ -58,7 +54,7 @@ func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientO
 	if version == "" || !IsModernVersion(version) {
 		for _, dbPath := range FindCandidateLegacyDBPaths(os.Getenv("APPDATA"), clientPath) {
 			if cs.dbSync.ValidateDBSchema(dbPath) == nil {
-				return cs.switchLegacy(payload, clientPath, dbPath, deviceProfile)
+				return cs.switchLegacy(payload, clientPath, dbPath)
 			}
 		}
 	}
@@ -66,7 +62,7 @@ func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientO
 	if err != nil {
 		return nil, err
 	}
-	return cs.switchModern(payload, clientPath, profile, deviceProfile)
+	return cs.switchModern(payload, clientPath, profile)
 }
 
 func (cs *ClientSwitcher) accountProfile(accountID string) (string, error) {
@@ -127,7 +123,7 @@ func (cs *ClientSwitcher) stopClient(clientPath string, timeout time.Duration, r
 	return args, nil
 }
 
-func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPath, profile string, deviceProfile device.Profile) (_ *SwitchResult, resultErr error) {
+func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPath, profile string) (_ *SwitchResult, resultErr error) {
 	update, err := cred.PrepareClientUpdate(payload)
 	if err != nil {
 		return nil, err
@@ -145,13 +141,6 @@ func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPa
 	}
 	if err := update.Apply(); err != nil {
 		return nil, err
-	}
-	if err := recovery.captureStorage(filepath.Join(profile, "User", "globalStorage")); err != nil {
-		return nil, fmt.Errorf("备份客户端配置失败: %w", err)
-	}
-	// Inject the account's persistent device fingerprint into its isolated Electron profile before launch.
-	if err := device.ApplyToGlobalStorageDir(filepath.Join(profile, "User", "globalStorage"), deviceProfile); err != nil {
-		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
 	}
 	timeout := startupTimeout(profile)
 	recovery.launched, err = LaunchClient(clientPath, profileLaunchArgs(args, profile)...)
@@ -211,7 +200,7 @@ func (r *switchRecovery) clearSessionCaches(profile string) error {
 	return nil
 }
 
-func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPath, dbPath string, deviceProfile device.Profile) (_ *SwitchResult, resultErr error) {
+func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPath, dbPath string) (_ *SwitchResult, resultErr error) {
 	var recovery switchRecovery
 	activeArgs, err := cs.stopClient(clientPath, 15*time.Second, &recovery)
 	if err != nil {
@@ -247,11 +236,6 @@ func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPa
 	_, readbackRT, _, _, err := cs.dbSync.ReadLegacyToken(dbPath)
 	if err != nil || readbackRT != payload.Token.RefreshToken {
 		return nil, errors.New("旧版数据库写入后回读校验失败")
-	}
-
-	// Inject the account's persistent device fingerprint next to the legacy state.vscdb.
-	if err := device.ApplyToGlobalStorageDir(filepath.Dir(dbPath), deviceProfile); err != nil {
-		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
 	}
 
 	if clientPath != "" {
