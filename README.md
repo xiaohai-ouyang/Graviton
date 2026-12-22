@@ -55,7 +55,7 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 
 - **数据根目录**：`%LOCALAPPDATA%\Graviton`（首次启动会自动兼容迁移旧版 `%LOCALAPPDATA%\CodeTool` 数据文件）
 - **账号列表文件**：`%LOCALAPPDATA%\Graviton\accounts.toml`
-  - 保存格式版本（`format_version`）、账号 ID、邮箱、显示名称、创建时间、最近切换记录、该账号专属设备指纹（`device_profile`：`machine_id`、`mac_machine_id`、`dev_device_id`、`sqm_id`）以及最新额度快照（分组窗口、模型列表、总剩余比例、重置时间）。
+  - 保存格式版本（`format_version`）、账号 ID、邮箱、显示名称、创建时间、最近切换记录以及最新额度快照（分组窗口、模型列表、总剩余比例、重置时间）。
   - 账号严格按照收录顺序展示。
 - **设置文件**：`%LOCALAPPDATA%\Graviton\settings.toml`
   - 保存客户端自定义覆盖路径（`client_path`）、悬浮窗与可选 AI 助手配置。
@@ -74,9 +74,9 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 
 ### 3.1 新版经典客户端（≥ 2.0.0）
 - **统一会话**由 `~/.gemini/antigravity-unified-session` 标记。存在标记时，收录、当前账号识别和切换均使用 Windows 凭据 `gemini:antigravity-unified`，保留客户端元数据。若统一凭据缺失或格式异常，请在 Antigravity 中重新登录。尚未迁移的客户端继续使用 `gemini:antigravity`。
-- **切换前请保存工作**。切换账号会重启 Antigravity，自动打开目标账号的独立环境。当前账号可在「额度 → Antigravity → 查看明细」中选择「打开独立环境」。退出超时时请手动关闭客户端后重试。
+- **切换前请保存工作**。开启后台运行时，关闭窗口后 Antigravity 仍会留在托盘。请在客户端按 `Ctrl+Q` 确认退出，或右键托盘图标选择 `Quit`。在 Graviton 提示框中点击「确定」后，程序将等待最多 60 秒，确认退出后继续切换。点击「取消」可停止本次切换。
 - 每个账号使用 `%LOCALAPPDATA%\Graviton\profiles\antigravity\<账号 ID>` 作为 Electron 用户数据目录，分别保存客户端偏好、窗口状态、网页会话和缓存。首次打开使用默认设置，切回时复用该目录。原有默认目录不会复制到各账号。直接打开 Antigravity 的普通快捷方式仍使用默认环境。
-- **设备指纹隔离**：每个账号在首次收录或首次切换时独立生成一套设备指纹（`machineId` / `macMachineId` / `devDeviceId` / `sqmId`），绑定并持久化到 `accounts.toml`，重复收录不会改变。切换账号时同步写入该账号独立环境的 `User\globalStorage\storage.json`（含 `storage.serviceMachineId`），若 `state.vscdb` 已存在则同时同步其中的 `storage.serviceMachineId` 与 `telemetry.serviceMachineId`。
+- 首次打开独立环境时，请完成或跳过安装向导。Graviton 最多等待 5 分钟。已完成向导的环境仍等待最多 20 秒。当前账号可在「额度 → Antigravity → 查看明细」中选择「打开独立环境」。从 rc.21 起，此发布分支不生成或改写设备标识。
 - Windows 登录凭据、项目文件和 `~/.gemini` 下的语言服务数据仍由客户端共享。请勿同时运行多个账号环境。删除账号记录会保留本地环境，删除后重新收录将分配新目录。
 - **Gemini 额度**优先显示官方分组。若汇总中缺少 Gemini 窗口，刷新后显示可用 Gemini 文本模型中最低的剩余额度及对应重置时间，不推算周限额或 5 小时限额。
 
@@ -86,8 +86,7 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
   2. 验证 `state.vscdb` SQLite 数据库结构（确保 `ItemTable` 存在）；
   3. 使用 SQLite 在线备份在内存中保存数据库快照；
   4. 在事务中更新 `antigravityUnifiedStateSync.oauthToken` 与 `antigravityUnifiedStateSync.userStatus`（Protobuf 序列化结构），并写入 `antigravityOnboarding = true`；
-  5. 将目标账号绑定的设备指纹同步写入同目录的 `storage.json` 与 `state.vscdb` 设备标识字段；
-  6. 提交事务后重新启动客户端。
+  5. 提交事务后重新启动客户端。
 
 ---
 
