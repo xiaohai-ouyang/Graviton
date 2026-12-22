@@ -226,7 +226,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     const email = acc ? acc.email : id;
     set((state) => ({
       switchingIds: { ...state.switchingIds, [id]: true },
-      banner: { type: 'info', message: `正在切换至账号 ${email}...` },
+      banner: { type: 'info', message: `正在切换至账号 ${email}，如出现 Antigravity 安装向导，请完成或跳过。` },
     }));
 
     try {
