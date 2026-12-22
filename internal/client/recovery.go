@@ -96,7 +96,7 @@ func (r *switchRecovery) finish(result *error) {
 		return
 	}
 	if r.launched != nil {
-		if err := closeAndWait(uint32(r.launched.Pid), 10*time.Second); err != nil {
+		if err := closeAndWait(uint32(r.launched.Pid), 10*time.Second, nil); err != nil {
 			*result = fmt.Errorf("%w；新客户端可能仍在运行，未覆盖正在使用的数据，请核对当前账号: %v", *result, err)
 			return
 		}

@@ -3,6 +3,7 @@
 package client
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -284,8 +285,50 @@ func ClosePIDGraceful(pid uint32) error {
 	return cmd.Run()
 }
 
+// Electron keeps settings in the active user-data directory, which can differ
+// from the target profile. The desktop client stores booleans as strings.
+func activeProfileDir(args []string) string {
+	for i, arg := range args {
+		if path, ok := strings.CutPrefix(arg, "--user-data-dir="); ok && path != "" {
+			return path
+		}
+		if arg == "--user-data-dir" && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return filepath.Join(os.Getenv("APPDATA"), "Antigravity")
+}
+
+func profileFlag(dir, key string) bool {
+	data, err := os.ReadFile(filepath.Join(dir, "app_storage.json"))
+	var settings map[string]json.RawMessage
+	if err != nil || json.Unmarshal(data, &settings) != nil {
+		return false
+	}
+	return string(settings[key]) == `"true"` || string(settings[key]) == "true"
+}
+
+func startupTimeout(profile string) time.Duration {
+	// Check before launch: the client marks the wizard shown as soon as it opens.
+	if !profileFlag(profile, "ide-install-wizard-shown") {
+		return 5 * time.Minute
+	}
+	return 20 * time.Second
+}
+
+func promptClientQuit() bool {
+	title, _ := windows.UTF16PtrFromString("Graviton · 等待 Antigravity 退出")
+	message, _ := windows.UTF16PtrFromString("请保存工作，在 Antigravity 中按 Ctrl+Q 并确认退出，或右键系统托盘里的 Antigravity 图标选择 Quit。\n\n" +
+		"点击“确定”后将等待最多 60 秒，检测到退出后自动继续切换。点击“取消”将停止本次切换。\n\n" +
+		"如需下次自动退出，可在 Antigravity 设置中关闭后台运行。")
+	result, err := windows.MessageBox(0, message, title, windows.MB_OKCANCEL|windows.MB_ICONINFORMATION|windows.MB_SETFOREGROUND)
+	const idOK = 1
+	return err == nil && result == idOK
+}
+
 // Hold the original process handle while closing. An access error is not proof of exit.
-func closeAndWait(pid uint32, timeout time.Duration) error {
+// A zero timeout skips WM_CLOSE when it would only hide the window in the tray.
+func closeAndWait(pid uint32, timeout time.Duration, prompt func() bool) error {
 	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, pid)
 	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
 		return nil
@@ -294,25 +337,47 @@ func closeAndWait(pid uint32, timeout time.Duration) error {
 		return fmt.Errorf("无法确认客户端状态: %w", err)
 	}
 	defer windows.CloseHandle(h)
-	closeErr := ClosePIDGraceful(pid)
+	if timeout > 0 {
+		// Only the process handle can confirm exit, even if taskkill reports success.
+		_ = ClosePIDGraceful(pid)
+	}
+	return waitForClientExit(h, timeout, prompt)
+}
+
+func waitForClientExit(h windows.Handle, timeout time.Duration, prompt func() bool) error {
 	status, err := windows.WaitForSingleObject(h, uint32(timeout/time.Millisecond))
+	if err == nil && status == uint32(windows.WAIT_TIMEOUT) && prompt != nil {
+		if !prompt() {
+			return errors.New("已取消切换账号")
+		}
+		status, err = windows.WaitForSingleObject(h, uint32(time.Minute/time.Millisecond))
+	}
 	if err != nil {
 		return fmt.Errorf("等待客户端退出失败: %w", err)
 	}
 	if status != windows.WAIT_OBJECT_0 {
-		return errors.Join(errors.New("Antigravity 未正常退出，请保存工作并手动退出客户端后重试"), closeErr)
+		return errors.New("Antigravity 仍在运行，请保存工作并从系统托盘选择 Quit 退出后重试")
 	}
 	return nil
 }
 
 // WaitForLanguageServer checks the newly launched desktop process only.
 func WaitForLanguageServer(mainPID uint32, timeout time.Duration) bool {
+	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, mainPID)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		time.Sleep(500 * time.Millisecond)
+		if status, err := windows.WaitForSingleObject(h, 500); err != nil || status != uint32(windows.WAIT_TIMEOUT) {
+			return false
+		}
 		pids, err := FindLanguageServerDescendants(mainPID)
 		if err == nil && len(pids) > 0 {
-			return true
+			// The desktop may have exited while the snapshot was being read.
+			status, err := windows.WaitForSingleObject(h, 0)
+			return err == nil && status == uint32(windows.WAIT_TIMEOUT)
 		}
 	}
 	return false

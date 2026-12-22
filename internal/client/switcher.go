@@ -97,8 +97,25 @@ func (cs *ClientSwitcher) stopClient(clientPath string, timeout time.Duration, r
 		return nil, errors.New("无法读取启动参数，请先手动退出 Antigravity 后再切换")
 	}
 	args := ParseCommandLineArgs(cmdLine)
-	if err := closeAndWait(proc.PID, timeout); err != nil {
+	if profileFlag(activeProfileDir(args), "runInBackground") {
+		timeout = 0
+	}
+	manual := false
+	if err := closeAndWait(proc.PID, timeout, func() bool {
+		manual = true
+		return promptClientQuit()
+	}); err != nil {
 		return nil, err
+	}
+	// A user may have reopened the client while the quit dialog was up.
+	if manual {
+		running, err := cs.findMain()
+		if err != nil {
+			return nil, fmt.Errorf("重新检测客户端进程失败: %w", err)
+		}
+		if running != nil {
+			return nil, errors.New("检测到其他 Antigravity 进程，请完全退出后再切换")
+		}
 	}
 	recovery.reopen = func() error {
 		previous, err := LaunchClient(clientPath, args...)
@@ -136,12 +153,13 @@ func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPa
 	if err := device.ApplyToGlobalStorageDir(filepath.Join(profile, "User", "globalStorage"), deviceProfile); err != nil {
 		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
 	}
+	timeout := startupTimeout(profile)
 	recovery.launched, err = LaunchClient(clientPath, profileLaunchArgs(args, profile)...)
 	if err != nil {
 		return nil, fmt.Errorf("启动 Antigravity 失败: %w", err)
 	}
-	if !WaitForLanguageServer(uint32(recovery.launched.Pid), 20*time.Second) {
-		return nil, errors.New("未检测到新客户端的语言服务，请检查 Antigravity 启动状态")
+	if !WaitForLanguageServer(uint32(recovery.launched.Pid), timeout) {
+		return nil, errors.New("未检测到新客户端的语言服务，请确认 Antigravity 已启动并完成或跳过安装向导")
 	}
 	if err := verifyActiveAccount(payload); err != nil {
 		return nil, err
