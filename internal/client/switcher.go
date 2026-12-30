@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"graviton/internal/cred"
-	"graviton/internal/device"
 
 	"github.com/google/uuid"
 )
@@ -39,15 +38,12 @@ func NewClientSwitcher(baseDir string) *ClientSwitcher {
 }
 
 // SwitchAccount executes account switching according to client version and runtime status.
-func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientOverridePath, accountID string, deviceProfile device.Profile) (*SwitchResult, error) {
+func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientOverridePath, profileID string) (*SwitchResult, error) {
 	if payload == nil {
 		return nil, errors.New("cannot switch: nil credential payload")
 	}
 	if payload.Token.RefreshToken == "" || payload.Token.AccessToken == "" {
 		return nil, errors.New("目标账号凭据不完整，请重新收录")
-	}
-	if !deviceProfile.Complete() {
-		return nil, errors.New("账号设备指纹不完整，请重新收录该账号")
 	}
 
 	clientPath, err := DetectClientPath(clientOverridePath)
@@ -58,15 +54,18 @@ func (cs *ClientSwitcher) SwitchAccount(payload *cred.CredentialPayload, clientO
 	if version == "" || !IsModernVersion(version) {
 		for _, dbPath := range FindCandidateLegacyDBPaths(os.Getenv("APPDATA"), clientPath) {
 			if cs.dbSync.ValidateDBSchema(dbPath) == nil {
-				return cs.switchLegacy(payload, clientPath, dbPath, deviceProfile)
+				return cs.switchLegacy(payload, clientPath, dbPath)
 			}
 		}
 	}
-	profile, err := cs.accountProfile(accountID)
-	if err != nil {
-		return nil, err
+	var profile string
+	if profileID != "" {
+		profile, err = cs.accountProfile(profileID)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return cs.switchModern(payload, clientPath, profile, deviceProfile)
+	return cs.switchModern(payload, clientPath, profile, version)
 }
 
 func (cs *ClientSwitcher) accountProfile(accountID string) (string, error) {
@@ -92,30 +91,18 @@ func (cs *ClientSwitcher) stopClient(clientPath string, timeout time.Duration, r
 	if proc == nil {
 		return nil, nil
 	}
-	cmdLine := GetProcessCommandLine(proc.PID)
-	if cmdLine == "" {
-		return nil, errors.New("无法读取启动参数，请先手动退出 Antigravity 后再切换")
-	}
-	args := ParseCommandLineArgs(cmdLine)
+	args := proc.args
 	if profileFlag(activeProfileDir(args), "runInBackground") {
-		timeout = 0
+		timeout = 2 * time.Second
 	}
-	manual := false
-	if err := closeAndWait(proc.PID, timeout, func() bool {
-		manual = true
-		return promptClientQuit()
-	}); err != nil {
+	if err := stopDesktopProcess(*proc, timeout); err != nil {
 		return nil, err
 	}
-	// A user may have reopened the client while the quit dialog was up.
-	if manual {
-		running, err := cs.findMain()
-		if err != nil {
-			return nil, fmt.Errorf("重新检测客户端进程失败: %w", err)
-		}
-		if running != nil {
-			return nil, errors.New("检测到其他 Antigravity 进程，请完全退出后再切换")
-		}
+	// Never close an instance started by someone else during the wait.
+	if running, err := cs.findMain(); err != nil {
+		return nil, fmt.Errorf("重新检测客户端进程失败: %w", err)
+	} else if running != nil {
+		return nil, errors.New("检测到另一个 Antigravity 实例，未更改登录状态")
 	}
 	recovery.reopen = func() error {
 		previous, err := LaunchClient(clientPath, args...)
@@ -127,49 +114,51 @@ func (cs *ClientSwitcher) stopClient(clientPath string, timeout time.Duration, r
 	return args, nil
 }
 
-func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPath, profile string, deviceProfile device.Profile) (_ *SwitchResult, resultErr error) {
-	update, err := cred.PrepareClientUpdate(payload)
+func (cs *ClientSwitcher) switchModern(payload *cred.CredentialPayload, clientPath, profile, version string) (_ *SwitchResult, resultErr error) {
+	update, err := cred.PrepareClientUpdate(payload, usesUnifiedSession(version))
 	if err != nil {
 		return nil, err
 	}
 
 	// Electron selects its configuration and session cache at process startup.
 	recovery := switchRecovery{undoCredential: update.Rollback}
-	args, err := cs.stopClient(clientPath, 10*time.Second, &recovery)
+	args, err := cs.stopClient(clientPath, 5*time.Second, &recovery)
 	if err != nil {
 		return nil, err
 	}
 	defer recovery.finish(&resultErr)
-	if err := recovery.clearSessionCaches(profile); err != nil {
+	launchArgs := profileLaunchArgs(args, profile)
+	dir := activeProfileDir(launchArgs)
+	if err := recovery.clearSessionCaches(dir); err != nil {
 		return nil, fmt.Errorf("清理旧会话缓存失败: %w", err)
 	}
 	if err := update.Apply(); err != nil {
 		return nil, err
 	}
-	if err := recovery.captureStorage(filepath.Join(profile, "User", "globalStorage")); err != nil {
-		return nil, fmt.Errorf("备份客户端配置失败: %w", err)
-	}
-	// Inject the account's persistent device fingerprint into its isolated Electron profile before launch.
-	if err := device.ApplyToGlobalStorageDir(filepath.Join(profile, "User", "globalStorage"), deviceProfile); err != nil {
-		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
-	}
-	timeout := startupTimeout(profile)
-	recovery.launched, err = LaunchClient(clientPath, profileLaunchArgs(args, profile)...)
+	timeout := startupTimeout(dir)
+	recovery.launched, err = LaunchClient(clientPath, launchArgs...)
 	if err != nil {
 		return nil, fmt.Errorf("启动 Antigravity 失败: %w", err)
 	}
-	if !WaitForLanguageServer(uint32(recovery.launched.Pid), timeout) {
-		return nil, errors.New("未检测到新客户端的语言服务，请确认 Antigravity 已启动并完成或跳过安装向导")
-	}
-	if err := verifyActiveAccount(payload); err != nil {
+	if err := waitForDesktop(uint32(recovery.launched.Pid), timeout, func() bool {
+		got, err := update.ReadActive()
+		return err == nil && matchesActiveAccount(payload, got)
+	}); err != nil {
 		return nil, err
 	}
-	return &SwitchResult{Success: true, ClientRelaunched: true, Message: "已打开账号独立环境"}, nil
+	message := "已切换账号并重新启动 Antigravity"
+	if profile != "" {
+		message = "已打开账号独立环境"
+	}
+	return &SwitchResult{Success: true, ClientRelaunched: true, Message: message}, nil
 }
 
 // Do not replay the previous profile, cache paths, project arguments or login URLs.
 func profileLaunchArgs(previous []string, profile string) []string {
-	args := []string{"--user-data-dir=" + profile}
+	var args []string
+	if profile != "" {
+		args = append(args, "--user-data-dir="+profile)
+	}
 	for _, arg := range previous {
 		flag, _, _ := strings.Cut(arg, "=")
 		switch flag {
@@ -180,12 +169,15 @@ func profileLaunchArgs(previous []string, profile string) []string {
 	return args
 }
 
-func verifyActiveAccount(want *cred.CredentialPayload) error {
-	got, err := cred.ReadClientCredential()
-	if err != nil || got.Token.RefreshToken != want.Token.RefreshToken || !strings.EqualFold(got.IDTokenEmail, want.IDTokenEmail) {
-		return errors.New("客户端当前凭据与目标账号不一致")
+func matchesActiveAccount(want, got *cred.CredentialPayload) bool {
+	if got == nil || got.Token.RefreshToken == "" || got.Token.AccessToken == "" {
+		return false
 	}
-	return nil
+	// Refresh tokens can rotate during startup. Compare the account identity.
+	if want.IDTokenEmail != "" && got.IDTokenEmail != "" {
+		return strings.EqualFold(got.IDTokenEmail, want.IDTokenEmail)
+	}
+	return got.Token.RefreshToken == want.Token.RefreshToken
 }
 
 func (r *switchRecovery) clearSessionCaches(profile string) error {
@@ -194,13 +186,18 @@ func (r *switchRecovery) clearSessionCaches(profile string) error {
 		return err
 	}
 	gemini := filepath.Join(home, ".gemini")
-	for _, path := range []string{
+	paths := []string{
 		filepath.Join(profile, "credential-user-scope"),
+		filepath.Join(profile, "needs-auth-cache.json"),
 		filepath.Join(gemini, "credential-user-scope"),
 		filepath.Join(gemini, "needs-auth-cache.json"),
 		filepath.Join(gemini, "antigravity", "credential-user-scope"),
 		filepath.Join(gemini, "antigravity", "needs-auth-cache.json"),
-	} {
+	}
+	if defaultDir := activeProfileDir(nil); !strings.EqualFold(defaultDir, profile) {
+		paths = append(paths, filepath.Join(defaultDir, "credential-user-scope"), filepath.Join(defaultDir, "needs-auth-cache.json"))
+	}
+	for _, path := range paths {
 		if err := r.capture(path); err != nil {
 			return err
 		}
@@ -211,7 +208,7 @@ func (r *switchRecovery) clearSessionCaches(profile string) error {
 	return nil
 }
 
-func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPath, dbPath string, deviceProfile device.Profile) (_ *SwitchResult, resultErr error) {
+func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPath, dbPath string) (_ *SwitchResult, resultErr error) {
 	var recovery switchRecovery
 	activeArgs, err := cs.stopClient(clientPath, 15*time.Second, &recovery)
 	if err != nil {
@@ -247,11 +244,6 @@ func (cs *ClientSwitcher) switchLegacy(payload *cred.CredentialPayload, clientPa
 	_, readbackRT, _, _, err := cs.dbSync.ReadLegacyToken(dbPath)
 	if err != nil || readbackRT != payload.Token.RefreshToken {
 		return nil, errors.New("旧版数据库写入后回读校验失败")
-	}
-
-	// Inject the account's persistent device fingerprint next to the legacy state.vscdb.
-	if err := device.ApplyToGlobalStorageDir(filepath.Dir(dbPath), deviceProfile); err != nil {
-		return nil, fmt.Errorf("写入账号设备指纹失败: %w", err)
 	}
 
 	if clientPath != "" {

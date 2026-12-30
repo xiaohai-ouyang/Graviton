@@ -3,6 +3,7 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -48,6 +49,7 @@ type ProcessInfo struct {
 	ParentPID uint32
 	ExeFile   string
 	ExePath   string
+	args      []string
 }
 
 // SnapshotProcesses returns all current running processes.
@@ -134,101 +136,60 @@ func FindRunningAntigravityMain() (*ProcessInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	// 1. Gather all candidate processes matching Antigravity executable
-	var candidates []ProcessInfo
-	candPIDs := make(map[uint32]bool)
-	for _, p := range procs {
-		if IsAntigravityMainProcess(p, myPID) {
-			candidates = append(candidates, p)
-			candPIDs[p.PID] = true
-		}
-	}
-
-	if len(candidates) == 0 {
-		return nil, nil
-	}
-
-	// 2. The main/root process is the one whose ParentPID is NOT in candPIDs
-	var rootCandidates []ProcessInfo
-	for _, p := range candidates {
-		if !candPIDs[p.ParentPID] {
-			rootCandidates = append(rootCandidates, p)
-		}
-	}
-
-	// If exactly one root candidate, that is our main process
-	if len(rootCandidates) == 1 {
-		res := rootCandidates[0]
-		return &res, nil
-	}
-
-	// Electron data directories can run concurrently but share one Windows login.
-	var active *ProcessInfo
-	for _, root := range rootCandidates {
-		if len(languageServerDescendants(root.PID, procs)) > 0 {
-			if active != nil {
-				return nil, errors.New("检测到多个 Antigravity 实例，请先退出多余的客户端")
-			}
-			active = &root
-		}
-	}
-	if active != nil {
-		return active, nil
-	}
-
-	if len(rootCandidates) > 0 {
-		res := rootCandidates[0]
-		return &res, nil
-	}
-
-	// Fallback to first candidate
-	res := candidates[0]
-	return &res, nil
-}
-
-// FindLanguageServerDescendants returns the PIDs of language_server subprocesses
-// under the main Antigravity PID tree.
-func FindLanguageServerDescendants(mainPID uint32) ([]uint32, error) {
-	procs, err := SnapshotProcesses()
-	if err != nil {
+	var session uint32
+	if err := windows.ProcessIdToSessionId(myPID, &session); err != nil {
 		return nil, err
 	}
-
-	return languageServerDescendants(mainPID, procs), nil
-}
-
-func languageServerDescendants(mainPID uint32, procs []ProcessInfo) []uint32 {
-	// Build parent -> children map
-	childMap := make(map[uint32][]ProcessInfo)
-	for _, p := range procs {
-		childMap[p.ParentPID] = append(childMap[p.ParentPID], p)
-	}
-
-	// BFS traversal
-	var lsPIDs []uint32
-	queue := []uint32{mainPID}
-	visited := map[uint32]bool{mainPID: true}
-
-	for len(queue) > 0 {
-		curr := queue[0]
-		queue = queue[1:]
-
-		for _, child := range childMap[curr] {
-			if !visited[child.PID] {
-				visited[child.PID] = true
-				queue = append(queue, child.PID)
-
-				name := strings.ToLower(child.ExeFile)
-				path := strings.ToLower(child.ExePath)
-				if strings.Contains(name, "language_server") || strings.Contains(path, "language_server") {
-					lsPIDs = append(lsPIDs, child.PID)
-				}
+	for i, p := range procs {
+		if IsAntigravityMainProcess(p, myPID) {
+			var other uint32
+			if err := windows.ProcessIdToSessionId(p.PID, &other); err != nil || session != other {
+				procs[i].ExeFile = ""
 			}
 		}
 	}
 
-	return lsPIDs
+	return selectDesktop(procs, myPID, GetProcessCommandLine)
+}
+
+func selectDesktop(procs []ProcessInfo, myPID uint32, commandLine func(uint32) string) (*ProcessInfo, error) {
+	candidates := make(map[uint32]bool)
+	for _, p := range procs {
+		if IsAntigravityMainProcess(p, myPID) {
+			candidates[p.PID] = true
+		}
+	}
+	var main *ProcessInfo
+	for _, p := range procs {
+		if !candidates[p.PID] || candidates[p.ParentPID] {
+			continue
+		}
+		// Node helpers can outlive their parent and use the desktop executable.
+		raw := commandLine(p.PID)
+		if raw == "" {
+			return nil, fmt.Errorf("无法确认 Antigravity 进程 %d 的启动参数", p.PID)
+		}
+		p.args = ParseCommandLineArgs(raw)
+		if isDesktopHelper(p.args) {
+			continue
+		}
+		if main != nil {
+			return nil, errors.New("检测到多个 Antigravity 实例，请先退出多余的客户端")
+		}
+		main = &p
+	}
+	return main, nil
+}
+
+func isDesktopHelper(args []string) bool {
+	for _, arg := range args {
+		flag, _, _ := strings.Cut(arg, "=")
+		switch strings.ToLower(flag) {
+		case "--type", "--import", "--ms-enable-electron-run-as-node":
+			return true
+		}
+	}
+	return false
 }
 
 // GetProcessCommandLine retrieves the raw command line of a process by PID using WMI.
@@ -280,7 +241,9 @@ func ParseCommandLineArgs(cmdLine string) []string {
 
 // ClosePIDGraceful attempts a graceful close of a process using taskkill without /F.
 func ClosePIDGraceful(pid uint32) error {
-	cmd := exec.Command("taskkill", "/PID", strconv.Itoa(int(pid)))
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "taskkill", "/PID", strconv.Itoa(int(pid)))
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Run()
 }
@@ -316,71 +279,75 @@ func startupTimeout(profile string) time.Duration {
 	return 20 * time.Second
 }
 
-func promptClientQuit() bool {
-	title, _ := windows.UTF16PtrFromString("Graviton · 等待 Antigravity 退出")
-	message, _ := windows.UTF16PtrFromString("请保存工作，在 Antigravity 中按 Ctrl+Q 并确认退出，或右键系统托盘里的 Antigravity 图标选择 Quit。\n\n" +
-		"点击“确定”后将等待最多 60 秒，检测到退出后自动继续切换。点击“取消”将停止本次切换。\n\n" +
-		"如需下次自动退出，可在 Antigravity 设置中关闭后台运行。")
-	result, err := windows.MessageBox(0, message, title, windows.MB_OKCANCEL|windows.MB_ICONINFORMATION|windows.MB_SETFOREGROUND)
-	const idOK = 1
-	return err == nil && result == idOK
-}
-
-// Hold the original process handle while closing. An access error is not proof of exit.
-// A zero timeout skips WM_CLOSE when it would only hide the window in the tray.
-func closeAndWait(pid uint32, timeout time.Duration, prompt func() bool) error {
+// Wait for the new desktop and its own language server to agree on a stable
+// account. A one-off keyring read immediately after launch only sees our write.
+func waitForDesktop(pid uint32, timeout time.Duration, accountReady func() bool) error {
 	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, pid)
-	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
-		return nil
-	}
 	if err != nil {
-		return fmt.Errorf("无法确认客户端状态: %w", err)
+		return fmt.Errorf("无法确认新客户端是否仍在运行: %w", err)
 	}
 	defer windows.CloseHandle(h)
-	if timeout > 0 {
-		// Only the process handle can confirm exit, even if taskkill reports success.
-		_ = ClosePIDGraceful(pid)
-	}
-	return waitForClientExit(h, timeout, prompt)
-}
-
-func waitForClientExit(h windows.Handle, timeout time.Duration, prompt func() bool) error {
-	status, err := windows.WaitForSingleObject(h, uint32(timeout/time.Millisecond))
-	if err == nil && status == uint32(windows.WAIT_TIMEOUT) && prompt != nil {
-		if !prompt() {
-			return errors.New("已取消切换账号")
-		}
-		status, err = windows.WaitForSingleObject(h, uint32(time.Minute/time.Millisecond))
-	}
-	if err != nil {
-		return fmt.Errorf("等待客户端退出失败: %w", err)
-	}
-	if status != windows.WAIT_OBJECT_0 {
-		return errors.New("Antigravity 仍在运行，请保存工作并从系统托盘选择 Quit 退出后重试")
-	}
-	return nil
-}
-
-// WaitForLanguageServer checks the newly launched desktop process only.
-func WaitForLanguageServer(mainPID uint32, timeout time.Duration) bool {
-	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, mainPID)
-	if err != nil {
-		return false
-	}
-	defer windows.CloseHandle(h)
+	var stableSince time.Time
+	var lastServer uint32
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if status, err := windows.WaitForSingleObject(h, 500); err != nil || status != uint32(windows.WAIT_TIMEOUT) {
-			return false
+		status, err := windows.WaitForSingleObject(h, 500)
+		if err != nil {
+			return fmt.Errorf("检查 Antigravity 启动状态失败: %w", err)
 		}
-		pids, err := FindLanguageServerDescendants(mainPID)
-		if err == nil && len(pids) > 0 {
-			// The desktop may have exited while the snapshot was being read.
-			status, err := windows.WaitForSingleObject(h, 0)
-			return err == nil && status == uint32(windows.WAIT_TIMEOUT)
+		if status != uint32(windows.WAIT_TIMEOUT) {
+			return errors.New("Antigravity 启动后已退出，请检查是否正在自动更新或有其他客户端在运行")
+		}
+		procs, err := SnapshotProcesses()
+		if err != nil {
+			return err
+		}
+		var server uint32
+		for _, p := range procs {
+			if p.PID != pid {
+				continue
+			}
+			for _, child := range desktopStopTargets(p, procs) {
+				if isDesktopLanguageServer(p.ExePath, child.ExePath) {
+					server = child.PID
+					break
+				}
+			}
+			break
+		}
+		if server == 0 || server != lastServer {
+			lastServer = server
+			stableSince = time.Time{}
+		}
+		if server == 0 {
+			continue
+		}
+		if !accountReady() {
+			stableSince = time.Time{}
+			continue
+		}
+		if stableSince.IsZero() {
+			stableSince = time.Now()
+		} else if time.Since(stableSince) >= 3*time.Second {
+			if status, err := windows.WaitForSingleObject(h, 0); err == nil && status == uint32(windows.WAIT_TIMEOUT) {
+				return nil
+			}
 		}
 	}
-	return false
+	if lastServer == 0 {
+		return errors.New("尚未检测到语言服务，请完成或跳过安装向导，客户端已保留")
+	}
+	return errors.New("未确认目标账号登录状态，客户端已保留，请在 Antigravity 中核对账号")
+}
+
+func usesUnifiedSession(version string) bool {
+	parts := strings.Split(version, ".")
+	if len(parts) < 2 {
+		return false
+	}
+	major, errMajor := strconv.Atoi(parts[0])
+	minor, errMinor := strconv.Atoi(parts[1])
+	return errMajor == nil && errMinor == nil && (major > 2 || major == 2 && minor >= 40)
 }
 
 // DetectClientPath finds Antigravity executable path from running process or candidate paths.
@@ -399,7 +366,10 @@ func DetectClientPath(overridePath string) (string, error) {
 		return mainProc.ExePath, nil
 	}
 
-	// Candidate paths
+	return installedClientPath()
+}
+
+func installedClientPath() (string, error) {
 	localAppData := os.Getenv("LOCALAPPDATA")
 	progFiles := os.Getenv("ProgramFiles")
 	progFilesX86 := os.Getenv("ProgramFiles(x86)")

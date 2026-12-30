@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 
 	"graviton/internal/storage"
 	"modernc.org/sqlite"
@@ -92,14 +91,10 @@ func (r *switchRecovery) finish(result *error) {
 	if r.db != nil {
 		defer r.db.Close()
 	}
-	if *result == nil {
+	// Once Start succeeds, Electron may already have handed off to an updater
+	// or a replacement process. Never close it or overwrite its active session.
+	if *result == nil || r.launched != nil {
 		return
-	}
-	if r.launched != nil {
-		if err := closeAndWait(uint32(r.launched.Pid), 10*time.Second, nil); err != nil {
-			*result = fmt.Errorf("%w；新客户端可能仍在运行，未覆盖正在使用的数据，请核对当前账号: %v", *result, err)
-			return
-		}
 	}
 	var failures []error
 	if r.db != nil {

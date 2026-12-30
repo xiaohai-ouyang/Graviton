@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"graviton/internal/device"
-
 	toml "github.com/pelletier/go-toml/v2"
 )
 
@@ -47,6 +45,7 @@ type ModelQuota struct {
 
 // QuotaSnapshot contains the parsed quota information for an account.
 type QuotaSnapshot struct {
+	ProjectID           string       `toml:"project_id,omitempty" json:"-"`
 	SubscriptionTier    string       `toml:"subscription_tier" json:"subscriptionTier"`
 	RemainingPercentage int          `toml:"remaining_percentage" json:"remainingPercentage"`
 	ResetTime           string       `toml:"reset_time,omitempty" json:"resetTime,omitempty"`
@@ -59,19 +58,30 @@ type QuotaSnapshot struct {
 
 // AccountRecord represents a single account saved in accounts.toml.
 type AccountRecord struct {
-	ID             string          `toml:"id" json:"id"`
-	Email          string          `toml:"email" json:"email"`
-	Name           string          `toml:"name" json:"name"`
-	LastSwitchedAt string          `toml:"last_switched_at,omitempty" json:"lastSwitchedAt,omitempty"`
-	CreatedAt      string          `toml:"created_at" json:"createdAt"`
-	DeviceProfile  *device.Profile `toml:"device_profile,omitempty" json:"deviceProfile,omitempty"`
-	Quota          QuotaSnapshot   `toml:"quota" json:"quota"`
+	ID             string `toml:"id" json:"id"`
+	Email          string `toml:"email" json:"email"`
+	Name           string `toml:"name" json:"name"`
+	LastSwitchedAt string `toml:"last_switched_at,omitempty" json:"lastSwitchedAt,omitempty"`
+	CreatedAt      string `toml:"created_at" json:"createdAt"`
+	// Keep rc.20 metadata opaque on save for downgrade compatibility.
+	LegacyMetadata map[string]string `toml:"device_profile,omitempty" json:"-"`
+	Quota          QuotaSnapshot     `toml:"quota" json:"quota"`
 }
 
 // AccountsFile represents the structure of accounts.toml.
 type AccountsFile struct {
 	FormatVersion int             `toml:"format_version"`
 	Accounts      []AccountRecord `toml:"accounts"`
+}
+
+// QuotaRefreshSettings applies only to AI providers. All intervals are minutes.
+type QuotaRefreshSettings struct {
+	Enabled         bool `toml:"enabled" json:"enabled"`
+	CurrentMinutes  int  `toml:"current_minutes" json:"currentMinutes"`
+	OtherMinutes    int  `toml:"other_minutes" json:"otherMinutes"`
+	QianwenMinutes  int  `toml:"qianwen_minutes" json:"qianwenMinutes"`
+	DeepSeekMinutes int  `toml:"deepseek_minutes" json:"deepSeekMinutes"`
+	MiniMaxMinutes  int  `toml:"minimax_minutes" json:"miniMaxMinutes"`
 }
 
 // SettingsFile represents the structure of settings.toml.
@@ -98,6 +108,8 @@ type SettingsFile struct {
 	LastRunVersion        string `toml:"last_run_version,omitempty"`
 	UpdatedFromVersion    string `toml:"updated_from_version,omitempty"`
 	QianwenDeviceClientID string `toml:"qianwen_device_client_id,omitempty"`
+
+	QuotaRefresh *QuotaRefreshSettings `toml:"quota_refresh,omitempty"`
 }
 
 // StorageManager manages loading and atomic saving of configuration and accounts.
