@@ -1,5 +1,9 @@
 import { appservice, buildinfo, client, deepseek, envmgr, minimax, qianwen, storage, telecom, updater } from '../../wailsjs/go/models';
 
+export type ResolvedTheme = 'light' | 'dark';
+export type Theme = 'system' | ResolvedTheme;
+export type Palette = 'default' | 'dracula' | 'alucard';
+
 export type AppInfo = buildinfo.AppInfo;
 export type ChangelogRelease = buildinfo.ChangelogRelease;
 export type ChangelogChange = buildinfo.ChangelogChange;

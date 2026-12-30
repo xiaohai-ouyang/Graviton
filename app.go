@@ -56,6 +56,7 @@ type App struct {
 
 	mu                    sync.Mutex
 	theme                 string
+	palette               string
 	resetTimeFormat       string
 	widgetLocked          bool
 	widgetAlwaysOnTop     bool
@@ -88,13 +89,15 @@ func NewApp() *App {
 	mmSvc := minimax.NewService(sm, nil, nil)
 	telSvc := telecom.NewService(sm, nil)
 	theme := "light"
+	palette := "default"
 	resetTimeFormat := "countdown"
 	widgetLocked := false
 	widgetAlwaysOnTop := false
 	if sm != nil {
 		if sf, _, err := sm.LoadSettings(); err == nil {
-			if sf.Theme != "" {
+			if sf.Theme == "light" || sf.Theme == "dark" {
 				theme = sf.Theme
+				palette = paletteForTheme(theme, sf.Palette)
 			}
 			if sf.ResetTimeFormat == "countdown" || sf.ResetTimeFormat == "absolute" {
 				resetTimeFormat = sf.ResetTimeFormat
@@ -111,6 +114,7 @@ func NewApp() *App {
 		telecomSvc:            telSvc,
 		storageMgr:            sm,
 		theme:                 theme,
+		palette:               palette,
 		resetTimeFormat:       resetTimeFormat,
 		widgetLocked:          widgetLocked,
 		widgetAlwaysOnTop:     widgetAlwaysOnTop,
@@ -416,18 +420,26 @@ func (a *App) IsWidgetOpen() bool {
 	return a.widgetMgr.IsWidgetRunning()
 }
 
-// SyncTheme updates the resolved theme ("light" or "dark") and syncs it to the widget.
-func (a *App) SyncTheme(theme string) {
+func paletteForTheme(theme, palette string) string {
+	if (theme == "dark" && palette == "dracula") || (theme == "light" && palette == "alucard") {
+		return palette
+	}
+	return "default"
+}
+
+// SyncTheme caches the resolved appearance for widget startup and broadcasts changes.
+func (a *App) SyncTheme(theme, palette string) {
 	if theme != "dark" && theme != "light" {
 		return
 	}
+	palette = paletteForTheme(theme, palette)
 	a.mu.Lock()
-	a.theme = theme
+	a.theme, a.palette = theme, palette
 	a.mu.Unlock()
 
 	if a.storageMgr != nil {
 		if sf, _, err := a.storageMgr.LoadSettings(); err == nil {
-			sf.Theme = theme
+			sf.Theme, sf.Palette = theme, palette
 			_ = a.storageMgr.SaveSettings(sf)
 		}
 	}
@@ -520,6 +532,7 @@ func (a *App) buildStateSnapshot() widget.StateSnapshot {
 	return widget.StateSnapshot{
 		Accounts:          accounts,
 		Theme:             a.theme,
+		Palette:           a.palette,
 		RefreshingAll:     a.refreshingAll,
 		RefreshingIDs:     refIDs,
 		SwitchingIDs:      swIDs,

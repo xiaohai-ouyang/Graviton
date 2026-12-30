@@ -22,6 +22,7 @@ const WidgetWindowTitle = "Graviton Widget"
 type StateSnapshot struct {
 	Accounts      []appservice.AccountDisplay `json:"accounts"`
 	Theme         string                      `json:"theme"`
+	Palette       string                      `json:"palette"`
 	RefreshingAll bool                        `json:"refreshingAll"`
 	RefreshingIDs map[string]bool             `json:"refreshingIds"`
 	SwitchingIDs  map[string]bool             `json:"switchingIds"`

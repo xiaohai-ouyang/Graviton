@@ -1,89 +1,73 @@
 import { create } from 'zustand';
 import { api } from '../services/api';
-
-export type Theme = 'system' | 'light' | 'dark';
+import type { Palette, ResolvedTheme, Theme } from '../types';
+import { applyAppearance, paletteFor } from '../utils/theme';
 
 interface ThemeState {
   theme: Theme;
-  resolvedTheme: 'light' | 'dark';
+  resolvedTheme: ResolvedTheme;
+  palette: Palette;
   setTheme: (theme: Theme) => void;
+  setPalette: (value: string) => void;
   initTheme: () => () => void;
 }
 
-function getStoredTheme(): Theme {
+function read(key: string) {
   try {
-    const saved =
-      localStorage.getItem('graviton_theme') ||
-      localStorage.getItem('codetool_theme');
-    if (saved === 'system' || saved === 'light' || saved === 'dark') {
-      return saved;
-    }
+    return localStorage.getItem(key);
   } catch {
-    // Fallback if localStorage is inaccessible
+    return null;
   }
-  return 'system';
 }
 
-function getSystemTheme(): 'light' | 'dark' {
-  if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
-  }
-  return 'light';
-}
-
-function applyThemeToDOM(resolved: 'light' | 'dark') {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  if (resolved === 'dark') {
-    root.classList.add('dark');
-    root.style.colorScheme = 'dark';
-  } else {
-    root.classList.remove('dark');
-    root.style.colorScheme = 'light';
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Keep the session preference when storage is unavailable.
   }
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => {
-  const initialTheme = getStoredTheme();
-  const initialResolved = initialTheme === 'system' ? getSystemTheme() : initialTheme;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const saved = read('graviton_theme') || read('codetool_theme');
+  const preferences = {
+    light: paletteFor('light', read('graviton_palette_light')),
+    dark: paletteFor('dark', read('graviton_palette_dark')),
+  };
+
+  function resolve(theme: Theme): Pick<ThemeState, 'theme' | 'resolvedTheme' | 'palette'> {
+    const resolvedTheme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme;
+    return { theme, resolvedTheme, palette: preferences[resolvedTheme] };
+  }
+
+  function apply(theme: Theme) {
+    const next = resolve(theme);
+    applyAppearance(next.resolvedTheme, next.palette);
+    set(next);
+    void api.syncTheme(next.resolvedTheme, next.palette);
+  }
 
   return {
-    theme: initialTheme,
-    resolvedTheme: initialResolved,
-    setTheme: (theme: Theme) => {
-      try {
-        localStorage.setItem('graviton_theme', theme);
-      } catch {
-        // Ignored
-      }
-      const resolved = theme === 'system' ? getSystemTheme() : theme;
-      applyThemeToDOM(resolved);
-      set({ theme, resolvedTheme: resolved });
-      void api.syncTheme(resolved);
+    ...resolve(saved === 'light' || saved === 'dark' ? saved : 'system'),
+    setTheme: (theme) => {
+      save('graviton_theme', theme);
+      apply(theme);
+    },
+    setPalette: (value) => {
+      const { theme, resolvedTheme } = get();
+      const palette = paletteFor(resolvedTheme, value);
+      preferences[resolvedTheme] = palette;
+      save(`graviton_palette_${resolvedTheme}`, palette);
+      apply(theme);
     },
     initTheme: () => {
-      const theme = getStoredTheme();
-      const resolved = theme === 'system' ? getSystemTheme() : theme;
-      applyThemeToDOM(resolved);
-      set({ theme, resolvedTheme: resolved });
-      void api.syncTheme(resolved);
-
-      if (typeof window === 'undefined' || !window.matchMedia) {
-        return () => {};
-      }
-
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handler = (e: MediaQueryListEvent) => {
-        if (get().theme === 'system') {
-          const sysTheme = e.matches ? 'dark' : 'light';
-          applyThemeToDOM(sysTheme);
-          set({ resolvedTheme: sysTheme });
-          void api.syncTheme(sysTheme);
-        }
+      apply(get().theme);
+      const handler = () => {
+        if (get().theme === 'system') apply('system');
       };
-
-      mediaQuery.addEventListener('change', handler);
-      return () => mediaQuery.removeEventListener('change', handler);
+      media.addEventListener('change', handler);
+      return () => media.removeEventListener('change', handler);
     },
   };
 });

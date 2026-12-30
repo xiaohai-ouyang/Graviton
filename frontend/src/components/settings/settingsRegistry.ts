@@ -187,9 +187,16 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   {
     id: 'theme',
     section: 'general',
-    title: '界面外观',
-    description: '选择跟随系统、浅色或深色主题模式',
-    keywords: ['theme', 'appearance', 'dark', 'light', 'system', '主题', '深色', '浅色', '暗黑', '跟随系统'],
+    title: '颜色模式',
+    description: '选择跟随系统、浅色或深色模式',
+    keywords: ['appearance', 'dark', 'light', 'system', '界面外观', '深色', '浅色', '暗黑', '跟随系统'],
+  },
+  {
+    id: 'palette',
+    section: 'general',
+    title: '主题',
+    description: '为浅色和深色模式分别选择配色',
+    keywords: ['theme', 'palette', 'Dracula', 'Alucard', '吸血鬼', '默认', '黑白'],
   },
   {
     id: 'motion',

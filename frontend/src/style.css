@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./palettes.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -22,6 +23,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-panel: var(--panel);
+  --color-panel-header: var(--panel-header);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-action-hover: var(--action-hover);
   --color-settings-backdrop: var(--settings-backdrop);
   --color-settings-surface: var(--settings-surface);
   --color-settings-sidebar: var(--settings-sidebar);
@@ -32,6 +38,11 @@
 :root {
   color-scheme: light;
   --background: #fafafa;
+  --panel: #fff;
+  --panel-header: var(--color-neutral-50);
+  --action: var(--color-neutral-900);
+  --action-foreground: white;
+  --action-hover: var(--color-neutral-800);
   --foreground: #171717;
   --card: #ffffff;
   --card-foreground: #171717;
@@ -61,6 +72,11 @@
 .dark {
   color-scheme: dark;
   --background: #0a0a0a;
+  --panel: #0d1117;
+  --panel-header: #161b22;
+  --action: var(--color-neutral-100);
+  --action-foreground: var(--color-neutral-900);
+  --action-hover: var(--color-neutral-200);
   --foreground: #f5f5f5;
   --card: #171717;
   --card-foreground: #f5f5f5;
@@ -87,13 +103,8 @@
 }
 
 html {
-  background-color: #fafafa;
-  color: #171717;
-}
-
-html.dark {
-  background-color: #0a0a0a;
-  color: #f5f5f5;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 body {

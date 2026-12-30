@@ -1,7 +1,8 @@
 import React from 'react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { Theme, useThemeStore } from '../store/useThemeStore';
+import { useThemeStore } from '../store/useThemeStore';
+import type { Theme } from '../types';
 import {
   IconSegmentedControl,
   IconSegmentedOption,
@@ -68,7 +69,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ compact = false }) => 
       value={theme}
       onChange={setTheme}
       options={options}
-      ariaLabel="界面主题切换"
+      ariaLabel="颜色模式"
       layoutIdPrefix="theme-pill"
     />
   );

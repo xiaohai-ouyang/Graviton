@@ -16,6 +16,7 @@ import {
   Hourglass,
   Layers,
   Loader2,
+  Monitor,
   MonitorCheck,
   Palette,
   RefreshCw,
@@ -59,6 +60,7 @@ import { TelecomSettingsSection } from './TelecomSettingsSection';
 import { ResetTimeModeToggle } from '../ResetTimeModeToggle';
 import { isEmptyTrafficPath, resolveSafeTrafficFallback } from '../../utils/telecom';
 import { ThemeToggle } from '../ThemeToggle';
+import { PaletteSelect } from './PaletteSelect';
 import {
   searchSettingsEntries,
   SETTINGS_GROUPED_SECTIONS,
@@ -362,11 +364,11 @@ export const SettingsModal: React.FC = () => {
     updateState?.status === 'installed'
       ? 'bg-emerald-500'
       : updateState?.status === 'waiting_idle'
-        ? 'bg-amber-500'
+        ? 'status-info tone-fill bg-amber-500'
         : updateState?.status === 'ready' || updateState?.status === 'installing'
-          ? 'bg-sky-500'
+          ? 'status-info tone-fill bg-sky-500'
           : updateState?.status === 'downloading' || updateState?.status === 'verifying'
-            ? 'bg-sky-500 animate-pulse'
+            ? 'status-info tone-fill bg-sky-500 animate-pulse'
             : updateState?.status === 'error'
               ? 'bg-rose-500'
               : null;
@@ -378,23 +380,23 @@ export const SettingsModal: React.FC = () => {
     },
     checking: {
       label: '检查中',
-      badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+      badgeClass: 'status-info tone-text tone-surface bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
     },
     downloading: {
       label: '下载中',
-      badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+      badgeClass: 'status-info tone-text tone-surface bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
     },
     verifying: {
       label: '校验中',
-      badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+      badgeClass: 'status-info tone-text tone-surface bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
     },
     ready: {
       label: '可安装',
-      badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+      badgeClass: 'status-info tone-text tone-surface bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
     },
     installing: {
       label: '安装中',
-      badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+      badgeClass: 'status-info tone-text tone-surface bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
     },
     installed: {
       label: '待重启',
@@ -402,7 +404,7 @@ export const SettingsModal: React.FC = () => {
     },
     waiting_idle: {
       label: '等待空闲',
-      badgeClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
+      badgeClass: 'status-info tone-text tone-surface bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
     },
     up_to_date: {
       label: '已是最新',
@@ -696,13 +698,28 @@ export const SettingsModal: React.FC = () => {
                             >
                               <div className="flex items-center gap-2.5">
                                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200">
-                                  <Palette className="h-4 w-4" />
+                                  <Monitor className="h-4 w-4" />
                                 </div>
                                 <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                                  界面外观
+                                  颜色模式
                                 </h3>
                               </div>
                               <ThemeToggle />
+                            </div>
+
+                            <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-neutral-800">
+                              <div
+                                data-settings-entry-id="palette"
+                                className={`-m-2 flex items-center justify-between gap-4 p-2 transition-colors ${entryHighlightClass('palette')}`}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200">
+                                    <Palette className="h-4 w-4" />
+                                  </div>
+                                  <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">主题</h3>
+                                </div>
+                                <PaletteSelect />
+                              </div>
                             </div>
 
                             <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-neutral-800">
@@ -763,7 +780,7 @@ export const SettingsModal: React.FC = () => {
                                 onClick={() => void setWidgetAlwaysOnTop(!widgetAlwaysOnTop)}
                                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-hidden ${
                                   widgetAlwaysOnTop
-                                    ? 'bg-neutral-900 dark:bg-neutral-100'
+                                    ? 'bg-action'
                                     : 'bg-neutral-200 dark:bg-neutral-700'
                                 }`}
                               >
@@ -874,7 +891,7 @@ export const SettingsModal: React.FC = () => {
                                             className={`h-1.5 w-1.5 rounded-full ${
                                               info?.available ?? true
                                                 ? 'bg-emerald-500 dark:bg-emerald-400'
-                                                : 'bg-amber-500 dark:bg-amber-400'
+                                                : 'status-warning tone-fill bg-amber-500 dark:bg-amber-400'
                                             }`}
                                           />
                                           <span>{meta.label}</span>
@@ -900,7 +917,7 @@ export const SettingsModal: React.FC = () => {
                                           className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                                             item.available
                                               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                              : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                                              : 'status-warning tone-text tone-surface bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
                                           }`}
                                         >
                                           {item.available ? '可用' : '未就绪'}
@@ -958,7 +975,7 @@ export const SettingsModal: React.FC = () => {
                                   )}
                                 </div>
                                 {gitBashInfo && !gitBashInfo.available && (
-                                  <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                                  <p className="mt-1.5 text-[11px] status-warning tone-text text-amber-600 dark:text-amber-400">
                                     当前状态：{gitBashInfo.detail}。如需执行 Git Bash 指令，请安装 Git for Windows 或手动选择 Git\bin\bash.exe。
                                   </p>
                                 )}
@@ -992,7 +1009,7 @@ export const SettingsModal: React.FC = () => {
                                 onClick={() => setAiForm((f) => ({ ...f, enabled: !f.enabled }))}
                                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-hidden ${
                                   aiForm.enabled
-                                    ? 'bg-neutral-900 dark:bg-neutral-100'
+                                    ? 'bg-action'
                                     : 'bg-neutral-200 dark:bg-neutral-700'
                                 }`}
                               >
@@ -1078,7 +1095,7 @@ export const SettingsModal: React.FC = () => {
                                     await saveAIConfig(aiForm);
                                     setSavingAI(false);
                                   }}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                                  className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-60"
                                 >
                                   {savingAI ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1130,7 +1147,7 @@ export const SettingsModal: React.FC = () => {
                                     <div className="flex min-w-44 items-center gap-2">
                                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
                                         <div
-                                          className={`h-full rounded-full bg-neutral-900 transition-[width] dark:bg-neutral-100 ${
+                                          className={`h-full rounded-full bg-action transition-[width] ${
                                             updateState.status === 'downloading' &&
                                             updateState.totalBytes <= 0
                                               ? 'animate-pulse opacity-70'
@@ -1153,7 +1170,7 @@ export const SettingsModal: React.FC = () => {
                                       </span>
                                     </div>
                                   ) : updateState?.status === 'installing' ? (
-                                    <span className="inline-flex items-center gap-1.5 text-xs text-sky-700 dark:text-sky-300">
+                                    <span className="inline-flex items-center gap-1.5 text-xs status-info tone-text text-sky-700 dark:text-sky-300">
                                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                       正在安装 v{updateState.latestVersion}…
                                     </span>
@@ -1169,7 +1186,7 @@ export const SettingsModal: React.FC = () => {
                                       <button
                                         type="button"
                                         onClick={() => void installUpdate()}
-                                        className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover"
                                       >
                                         <Download className="h-3.5 w-3.5" />
                                         立即安装
@@ -1187,7 +1204,7 @@ export const SettingsModal: React.FC = () => {
                                       <button
                                         type="button"
                                         onClick={() => void restartToApply()}
-                                        className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" />
                                         立即重启
@@ -1195,7 +1212,7 @@ export const SettingsModal: React.FC = () => {
                                     </>
                                   ) : updateState?.status === 'waiting_idle' ? (
                                     <>
-                                      <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+                                      <span className="inline-flex items-center gap-1.5 text-xs status-info tone-text text-amber-700 dark:text-amber-300">
                                         <Hourglass className="h-3.5 w-3.5" />
                                         等待任务结束后自动重启
                                       </span>
@@ -1221,7 +1238,7 @@ export const SettingsModal: React.FC = () => {
                                         type="button"
                                         disabled={updateChecking}
                                         onClick={() => void checkForUpdates()}
-                                        className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-60"
                                       >
                                         {updateChecking ? (
                                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1236,7 +1253,7 @@ export const SettingsModal: React.FC = () => {
                                       type="button"
                                       disabled={updateChecking || updateState?.status === 'checking'}
                                       onClick={() => void checkForUpdates()}
-                                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                                      className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-60"
                                     >
                                       {updateChecking || updateState?.status === 'checking' ? (
                                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1284,7 +1301,7 @@ export const SettingsModal: React.FC = () => {
                                 </div>
                               )}
                               {updateState?.installMode === 'dev' && (
-                                <div className="mt-3 rounded-xl border border-sky-200/80 bg-sky-50 px-3 py-2.5 text-xs text-sky-700 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300">
+                                <div className="mt-3 rounded-xl border status-info tone-text tone-surface border-sky-200/80 bg-sky-50 px-3 py-2.5 text-xs text-sky-700 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300">
                                   开发模式仅支持检查预览，不会覆盖开发二进制；自动安装请使用正式构建版本
                                 </div>
                               )}
@@ -1309,7 +1326,7 @@ export const SettingsModal: React.FC = () => {
                                   }
                                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-hidden disabled:opacity-60 ${
                                     (updateState?.autoCheckEnabled ?? true)
-                                      ? 'bg-neutral-900 dark:bg-neutral-100'
+                                      ? 'bg-action'
                                       : 'bg-neutral-200 dark:bg-neutral-700'
                                   }`}
                                 >

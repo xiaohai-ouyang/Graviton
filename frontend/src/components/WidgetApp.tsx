@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccountDisplay, QuotaGroup } from '../types';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AccountDisplay, Palette, QuotaGroup, ResolvedTheme } from '../types';
+import { applyAppearance } from '../utils/theme';
 import { api } from '../services/api';
 import { Quit } from '../../wailsjs/runtime/runtime';
 import { useNowTick } from '../hooks/useNowTick';
@@ -26,7 +27,8 @@ import {
 
 interface WidgetStateSnapshot {
   accounts: AccountDisplay[];
-  theme: 'light' | 'dark';
+  theme?: ResolvedTheme;
+  palette?: Palette;
   refreshingAll: boolean;
   refreshingIds: Record<string, boolean>;
   switchingIds: Record<string, boolean>;
@@ -80,7 +82,6 @@ export const WidgetApp: React.FC = () => {
   const [conn, setConn] = useState<{ port: number; token: string } | null>(null);
   const [state, setState] = useState<WidgetStateSnapshot>({
     accounts: [],
-    theme: 'light',
     refreshingAll: false,
     refreshingIds: {},
     switchingIds: {},
@@ -96,22 +97,15 @@ export const WidgetApp: React.FC = () => {
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   // Add widget-mode class for transparent WebView2 background
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.add('widget-mode');
     return () => document.documentElement.classList.remove('widget-mode');
   }, []);
 
-  // Apply synced theme
-  useEffect(() => {
-    const root = document.documentElement;
-    if (state.theme === 'dark') {
-      root.classList.add('dark');
-      root.style.colorScheme = 'dark';
-    } else {
-      root.classList.remove('dark');
-      root.style.colorScheme = 'light';
-    }
-  }, [state.theme]);
+  // Keep the pre-paint selection until the main window sends its first snapshot.
+  useLayoutEffect(() => {
+    if (state.theme) applyAppearance(state.theme, state.palette);
+  }, [state.theme, state.palette]);
 
   // Apply synced always-on-top setting
   useEffect(() => {
@@ -234,7 +228,7 @@ export const WidgetApp: React.FC = () => {
     <div className="w-screen opacity-95 transition-opacity duration-200 hover:opacity-100">
       <div
         ref={contentRef}
-        className="flex w-full flex-col overflow-hidden bg-white/80 text-neutral-900 backdrop-blur-xl dark:bg-neutral-900/75 dark:text-neutral-100"
+        className="flex w-full flex-col overflow-hidden bg-card/80 text-neutral-900 backdrop-blur-xl dark:bg-neutral-900/75 dark:text-neutral-100"
       >
         {/* Draggable Header */}
         <div
@@ -390,7 +384,7 @@ export const WidgetApp: React.FC = () => {
               </p>
               <button
                 onClick={() => void postAction('/api/open-main')}
-                className="mt-2 rounded-lg bg-neutral-900 px-3 py-1.5 text-[11px] font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+                className="mt-2 rounded-lg bg-action px-3 py-1.5 text-[11px] font-medium text-action-foreground"
               >
                 打开主窗口收录账号
               </button>
@@ -420,7 +414,7 @@ export const WidgetApp: React.FC = () => {
                   return (
                     <div
                       key={acc.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200/70 bg-white/60 px-2.5 py-2 dark:border-neutral-800 dark:bg-neutral-800/40"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200/70 bg-card/60 px-2.5 py-2 dark:border-neutral-800 dark:bg-neutral-800/40"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -462,7 +456,7 @@ export const WidgetApp: React.FC = () => {
                           onClick={() => void postAction('/api/switch', { id: acc.id })}
                           disabled={isSw || isRef}
                           title="切换会重启 Antigravity，必要时强制退出，请先保存工作"
-                          className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2 py-1 text-[10px] font-medium text-white transition-colors hover:bg-neutral-700 disabled:opacity-40 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
+                          className="inline-flex items-center gap-1 rounded-md bg-action px-2 py-1 text-[10px] font-medium text-action-foreground transition-colors hover:bg-neutral-700 disabled:opacity-40 dark:hover:bg-neutral-300"
                         >
                           {isSw ? (
                             <Loader2 className="h-2.5 w-2.5 animate-spin" />

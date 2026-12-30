@@ -1,0 +1,207 @@
+/* Dracula Classic & Alucard Classic — https://draculatheme.com/spec */
+:root[data-palette="dracula"], .palette-sample[data-sample="dracula"] {
+  --background: #282a36;
+  --foreground: #f8f8f2;
+  --selection: #44475a;
+  --primary: #bd93f9;
+  --pink: #ff79c6;
+  --link: #8be9fd;
+  --number: #ffb86c;
+  --green: #50fa7b;
+  --red: #ff5555;
+  --muted-foreground: #b2b9d5;
+  --card: #303240;
+  --popover: #353747;
+  --border: #494d63;
+  --color-neutral-50: var(--foreground);
+  --color-neutral-100: var(--foreground);
+  --color-neutral-200: #e1e2ef;
+  --color-neutral-300: #ced1e5;
+  --color-neutral-400: var(--muted-foreground);
+  --color-neutral-500: #999fbe;
+  --color-neutral-600: #737da6;
+  --color-neutral-700: #555a76;
+  --color-neutral-800: var(--border);
+  --color-neutral-900: var(--card);
+  --color-neutral-950: var(--background);
+  --color-emerald-900: color-mix(in srgb, var(--green) 22%, var(--card));
+}
+
+:root[data-palette="alucard"], .palette-sample[data-sample="alucard"] {
+  --background: #fffbeb;
+  --foreground: #1f1f1f;
+  --selection: #cfcfde;
+  --primary: #644ac9;
+  --pink: #a3144d;
+  --link: #036a96;
+  --number: #a34d14;
+  --green: #14710a;
+  --red: #cb3a2a;
+  --muted-foreground: #6c664b;
+  --card: #fffdf6;
+  --popover: var(--card);
+  --border: #ded9c6;
+  --color-neutral-50: var(--background);
+  --color-neutral-100: #f4efdd;
+  --color-neutral-200: var(--border);
+  --color-neutral-300: #c4bea6;
+  --color-neutral-400: #898366;
+  --color-neutral-500: var(--muted-foreground);
+  --color-neutral-600: #59553f;
+  --color-neutral-700: #474333;
+  --color-neutral-800: #343128;
+  --color-neutral-900: var(--foreground);
+  --color-neutral-950: #171610;
+  --color-emerald-900: var(--green);
+}
+
+:root[data-palette] {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: color-mix(in srgb, var(--foreground) 7%, var(--background));
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --accent: color-mix(in srgb, var(--primary) 14%, var(--card));
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary);
+  --input: var(--border);
+  --panel: var(--background);
+  --panel-header: var(--card);
+  --action: var(--primary);
+  --action-foreground: var(--primary-foreground);
+  --action-hover: color-mix(in srgb, var(--primary) 86%, var(--foreground));
+  --settings-backdrop: rgb(16 13 29 / 38%);
+  --settings-surface: color-mix(in srgb, var(--card) 96%, transparent);
+  --settings-sidebar: color-mix(in srgb, var(--background) 92%, transparent);
+  --settings-border: var(--border);
+  --settings-highlight: color-mix(in srgb, var(--primary) 16%, transparent);
+
+  --info: var(--green);
+  --success: var(--green);
+  --warning: var(--red);
+  --error: var(--red);
+  --destructive: var(--error);
+  --destructive-foreground: var(--background);
+
+  /* Existing success and error utilities also appear in menus and dialogs. */
+  --color-emerald-50: color-mix(in srgb, var(--success) 9%, var(--card));
+  --color-emerald-100: color-mix(in srgb, var(--success) 15%, var(--card));
+  --color-emerald-200: var(--success);
+  --color-emerald-300: var(--success);
+  --color-emerald-400: var(--success);
+  --color-emerald-500: var(--success);
+  --color-emerald-600: var(--success);
+  --color-emerald-700: var(--success);
+  --color-emerald-800: var(--success);
+  --color-emerald-950: var(--color-emerald-100);
+
+  --color-rose-50: color-mix(in srgb, var(--error) 7%, var(--card));
+  --color-rose-100: color-mix(in srgb, var(--error) 14%, var(--card));
+  --color-rose-200: var(--error);
+  --color-rose-300: var(--error);
+  --color-rose-400: var(--error);
+  --color-rose-500: var(--error);
+  --color-rose-600: var(--error);
+  --color-rose-700: var(--error);
+  --color-rose-800: var(--error);
+  --color-rose-900: var(--error);
+  --color-rose-950: var(--color-rose-100);
+  --color-red-50: var(--color-rose-50);
+  --color-red-200: var(--error);
+  --color-red-300: var(--error);
+  --color-red-400: var(--error);
+  --color-red-500: var(--error);
+  --color-red-600: var(--error);
+  --color-red-700: var(--error);
+  --color-red-800: var(--error);
+  --color-red-900: var(--error);
+  --color-red-950: var(--color-rose-950);
+}
+
+/* Amber and sky also identify tiers, pinned items and shells. Only recolor statuses. */
+:root[data-palette] .status-info {
+  --tone: var(--info);
+}
+
+:root[data-palette] .status-warning {
+  --tone: var(--warning);
+}
+
+:root[data-palette] .status-success {
+  --tone: var(--success);
+}
+
+:root[data-palette] .status-error {
+  --tone: var(--error);
+}
+
+:root[data-palette] .tone-text {
+  color: var(--tone);
+}
+
+:root[data-palette] .tone-surface {
+  border-color: color-mix(in srgb, var(--tone) 35%, var(--card));
+  background-color: color-mix(in srgb, var(--tone) 8%, var(--card));
+}
+
+:root[data-palette] .tone-fill {
+  background-color: var(--tone);
+  color: var(--background);
+}
+
+:root[data-palette] button.tone-fill:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tone) 86%, var(--foreground));
+}
+
+:root[data-palette] button.tone-surface:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tone) 15%, var(--card));
+}
+
+:root[data-palette] button.bg-action:hover:not(:disabled) {
+  background-color: var(--action-hover);
+}
+
+:root[data-palette] ::selection {
+  color: var(--foreground);
+  background: var(--selection);
+}
+
+:root[data-palette] :focus-visible {
+  outline-color: var(--ring);
+}
+
+:root[data-palette] a, :root[data-palette] .theme-link {
+  color: var(--link);
+}
+
+:root[data-palette] .theme-number {
+  color: var(--number);
+}
+
+:root[data-palette] [role="radio"][aria-checked="true"] {
+  color: var(--primary);
+}
+
+.palette-sample {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--pink, var(--foreground));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+  font-weight: 650;
+  font-size: 0.75rem;
+}
+
+.palette-sample[data-sample="light"] {
+  background: #fafafa;
+  color: #171717;
+}
+
+.palette-sample[data-sample="dark"] {
+  background: #0a0a0a;
+  color: #f5f5f5;
+}

@@ -13,6 +13,7 @@ import {
   MiniMaxAccountDisplay,
   MiniMaxBatchRefreshResult,
   OAuthStartResult,
+  Palette,
   PortConflictCheck,
   PortOverviewSnapshot,
   ProcessState,
@@ -22,6 +23,7 @@ import {
   QianwenAuthStartResponse,
   QianwenBatchRefreshResult,
   QuotaRefreshSettings,
+  ResolvedTheme,
   ShellConfig,
   ShellEnvironmentInfo,
   SwitchResult,
@@ -241,9 +243,9 @@ export const api = {
     }
   },
 
-  async syncTheme(theme: string): Promise<void> {
+  async syncTheme(theme: ResolvedTheme, palette: Palette): Promise<void> {
     try {
-      await WailsApp.SyncTheme(theme);
+      await WailsApp.SyncTheme(theme, palette);
     } catch {
       // Ignore in widget mode or startup
     }
