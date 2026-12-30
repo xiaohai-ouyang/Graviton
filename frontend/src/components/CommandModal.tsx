@@ -232,7 +232,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({ open, initial, onClo
                   {HELPERS[effectiveShell]}
                 </p>
                 {effectiveShell === 'gitbash' && !gitBashAvailable && (
-                  <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                  <p className="mt-1 text-[11px] status-warning tone-text text-amber-600 dark:text-amber-400">
                     未检测到可用的 Git Bash，运行前请安装 Git for Windows 或在「设置」页手动指定路径。
                   </p>
                 )}
@@ -329,7 +329,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({ open, initial, onClo
                 <button
                   type="submit"
                   disabled={saving || !name.trim() || !normalizeCommandInput(command) || !isPortValid}
-                  className="rounded-lg bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                  className="rounded-lg bg-action px-4 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-50"
                 >
                   {saving ? '保存中...' : '保存'}
                 </button>

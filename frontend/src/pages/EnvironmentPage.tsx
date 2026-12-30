@@ -658,7 +658,7 @@ export const EnvironmentPage: React.FC = () => {
                   <Network className="h-3.5 w-3.5" />
                   <span>端口总览</span>
                   {(portOverview?.conflictCount ?? 0) > 0 && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+                    <span className="h-1.5 w-1.5 rounded-full status-warning tone-fill bg-amber-500 dark:bg-amber-400" />
                   )}
                 </button>
               </div>
@@ -680,7 +680,7 @@ export const EnvironmentPage: React.FC = () => {
               type="button"
               disabled={importing}
               onClick={() => void selectAndImportProject()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98] disabled:opacity-60"
             >
               {importing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -714,7 +714,7 @@ export const EnvironmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void selectAndImportProject()}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-action px-4 py-2 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover"
             >
               <FolderPlus className="h-3.5 w-3.5" />
               <span>选择项目目录</span>

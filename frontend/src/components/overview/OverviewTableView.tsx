@@ -480,7 +480,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                             {tierLabel}
                           </span>
                           {quota?.authExpired && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
+                            <span className="rounded status-warning tone-text tone-surface bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
                               已过期
                             </span>
                           )}
@@ -488,7 +488,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                       </td>
                       <td className="px-4 py-3">
                         {quota?.authExpired ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-[11px] status-warning tone-text text-amber-700 dark:text-amber-300">
                             <KeyRound className="h-3 w-3 shrink-0" />
                             授权已过期
                           </span>
@@ -565,7 +565,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                                   qianwenAccountId: acc.id,
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                              className="inline-flex items-center gap-1 rounded-md status-warning tone-fill bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                             >
                               <KeyRound className="h-3 w-3" />
                               <span>重授权</span>
@@ -690,7 +690,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                       </td>
                       <td className="px-4 py-3">
                         {balance?.authInvalid ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-[11px] status-warning tone-text text-amber-700 dark:text-amber-300">
                             <KeyRound className="h-3 w-3 shrink-0" />
                             API Key 已失效
                           </span>
@@ -744,7 +744,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                                   deepseekAccountId: acc.id,
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                              className="inline-flex items-center gap-1 rounded-md status-warning tone-fill bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                             >
                               <KeyRound className="h-3 w-3" />
                               <span>更新 Key</span>
@@ -876,7 +876,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                             非订阅密钥，无额度数据
                           </span>
                         ) : quota?.authInvalid ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-[11px] status-warning tone-text text-amber-700 dark:text-amber-300">
                             <KeyRound className="h-3 w-3 shrink-0" />
                             API Key 已失效
                           </span>
@@ -906,7 +906,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                                   minimaxAccountId: acc.id,
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                              className="inline-flex items-center gap-1 rounded-md status-warning tone-fill bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                             >
                               <KeyRound className="h-3 w-3" />
                               <span>更新 Key</span>
@@ -1073,7 +1073,7 @@ export const OverviewTableView: React.FC<OverviewTableViewProps> = ({ nowMs }) =
                                     accountId: acc.id,
                                   })
                                 }
-                                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-rose-700"
+                                className="inline-flex items-center gap-1 rounded-md status-error tone-fill bg-rose-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-rose-700"
                               >
                                 <MessageSquareCode className="h-3 w-3" />
                                 <span>重新验证</span>

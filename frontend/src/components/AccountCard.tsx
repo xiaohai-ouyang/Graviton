@@ -70,7 +70,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, onOpenDetail 
               <span
                 className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
                   isPaidTier(tier)
-                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                    ? 'bg-action text-action-foreground'
                     : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
                 }`}
               >
@@ -108,7 +108,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, onOpenDetail 
               title="切换会重启 Antigravity，必要时强制退出，请先保存工作"
               disabled={isSwitching || isRefreshing}
               aria-label={`切换到账号 ${account.email}`}
-              className="inline-flex items-center gap-1 rounded-lg bg-neutral-900 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex items-center gap-1 rounded-lg bg-action px-2.5 py-1.5 text-[11px] font-semibold text-action-foreground shadow-2xs transition-colors hover:bg-action-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSwitching ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -238,7 +238,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, onOpenDetail 
 
         {/* Card-specific Error Alert */}
         {account.errorMessage && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          <div className="flex items-center gap-1.5 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             <span className="line-clamp-2 leading-snug">{account.errorMessage}</span>
           </div>

@@ -140,7 +140,7 @@ export const BestAntigravitySwitchBar: React.FC<BestAntigravitySwitchBarProps> =
               onClick={() => setBestDimension(dim.id)}
               className={`relative rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors ${
                 active
-                  ? 'text-white dark:text-neutral-900'
+                  ? 'text-action-foreground'
                   : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
               }`}
             >
@@ -148,7 +148,7 @@ export const BestAntigravitySwitchBar: React.FC<BestAntigravitySwitchBarProps> =
                 <motion.span
                   layoutId={shouldAnimate ? `${layoutIdPrefix}-pill` : undefined}
                   transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-md bg-neutral-900 dark:bg-neutral-100"
+                  className="absolute inset-0 rounded-md bg-action"
                 />
               )}
               <span className="relative z-10">{dim.label}</span>
@@ -163,7 +163,7 @@ export const BestAntigravitySwitchBar: React.FC<BestAntigravitySwitchBarProps> =
           onClick={() => void switchAccount(candidate.account.id)}
           disabled={anySwitching}
           title={`切换到 ${maskAccount ? maskAccountIdentity(candidate.account.email) : candidate.account.email} (${candidateTier})。将重启 Antigravity，必要时强制退出，请先保存工作`}
-          className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-neutral-900 px-2.5 py-1 text-[11px] font-medium text-white shadow-2xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-action px-2.5 py-1 text-[11px] font-medium text-action-foreground shadow-2xs transition-colors hover:bg-action-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {candidateSwitching ? (
             <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
@@ -309,7 +309,7 @@ export const AntigravityProviderCard: React.FC<ProviderBentoCardProps> = ({
                 </span>
               </span>
             ) : (
-              <span className="text-[10px] text-amber-600 dark:text-amber-400">
+              <span className="text-[10px] status-warning tone-text text-amber-600 dark:text-amber-400">
                 当前客户端账号未匹配
               </span>
             )}
@@ -707,7 +707,7 @@ export const QianwenProviderCard: React.FC<ProviderBentoCardProps> = ({
                 有效订阅 {summary.activePlanCount}
               </span>
               {summary.expiredCount > 0 && (
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
+                <span className="rounded status-warning tone-text tone-surface bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
                   {summary.expiredCount} 个过期
                 </span>
               )}
@@ -796,7 +796,7 @@ export const QianwenProviderCard: React.FC<ProviderBentoCardProps> = ({
 
               {/* Body */}
               {quota?.authExpired ? (
-                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-amber-200/90 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border status-warning tone-text tone-surface border-amber-200/90 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
                   <span className="inline-flex min-w-0 items-center gap-1.5">
                     <KeyRound className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">授权已过期，请在设置中重新授权</span>
@@ -810,7 +810,7 @@ export const QianwenProviderCard: React.FC<ProviderBentoCardProps> = ({
                         qianwenAccountId: acc.id,
                       })
                     }
-                    className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                    className="shrink-0 rounded-md status-warning tone-fill bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                   >
                     重新授权
                   </button>
@@ -1104,7 +1104,7 @@ const MiniMaxWindowRow: React.FC<{
       : percent < 20
         ? 'bg-rose-500'
         : percent < 50
-          ? 'bg-amber-500'
+          ? 'status-warning tone-fill bg-amber-500'
           : 'bg-emerald-500';
 
   return (
@@ -1223,7 +1223,7 @@ export const DeepSeekProviderCard: React.FC<ProviderBentoCardProps> = ({
                 可用 {summary.availableCount} / {accounts.length}
               </span>
               {summary.invalidKeyCount > 0 && (
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
+                <span className="rounded status-warning tone-text tone-surface bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
                   {summary.invalidKeyCount} 个失效
                 </span>
               )}
@@ -1328,7 +1328,7 @@ export const DeepSeekProviderCard: React.FC<ProviderBentoCardProps> = ({
 
               {/* Body */}
               {balance?.authInvalid && (
-                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-amber-200/90 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border status-warning tone-text tone-surface border-amber-200/90 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
                   <span className="inline-flex min-w-0 items-center gap-1.5">
                     <KeyRound className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">API Key 已失效，请在设置中更新</span>
@@ -1342,7 +1342,7 @@ export const DeepSeekProviderCard: React.FC<ProviderBentoCardProps> = ({
                         deepseekAccountId: acc.id,
                       })
                     }
-                    className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                    className="shrink-0 rounded-md status-warning tone-fill bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                   >
                     更新 Key
                   </button>
@@ -1572,7 +1572,7 @@ export const TelecomCarrierCard: React.FC<TelecomCarrierCardProps> = ({
                         accountId: acc.id,
                       })
                     }
-                    className="shrink-0 rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-rose-700"
+                    className="shrink-0 rounded-md status-error tone-fill bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-rose-700"
                   >
                     重新验证
                   </button>

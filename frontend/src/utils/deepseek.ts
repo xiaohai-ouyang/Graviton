@@ -87,7 +87,7 @@ export function getDeepSeekAmountColorClass(tone: DeepSeekBalanceTone): string {
     return 'text-rose-600 dark:text-rose-400';
   }
   if (tone === 'low') {
-    return 'text-amber-600 dark:text-amber-400';
+    return 'status-warning tone-text text-amber-600 dark:text-amber-400';
   }
   return 'text-emerald-600 dark:text-emerald-400';
 }
@@ -97,7 +97,7 @@ export function getDeepSeekBadgeClass(tone: DeepSeekBalanceTone): string {
     return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
   }
   if (tone === 'low') {
-    return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+    return 'status-warning tone-text tone-surface bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
   }
   return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
 }

@@ -9,7 +9,7 @@ export const MINIMAX_WINDOW_LABEL = {
 
 const MINIMAX_BADGE_CLASS: Record<MiniMaxTone, string> = {
   healthy: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  warning: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+  warning: 'status-warning tone-text tone-surface bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
   exhausted: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
   inactive: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
 };
@@ -55,7 +55,7 @@ export function formatRemainingPercent(pct: number | null): string {
 export function getWindowBarClass(pct: number | null): string {
   if (pct === null) return 'bg-neutral-300 dark:bg-neutral-700';
   if (pct < 20) return 'bg-rose-500';
-  if (pct < 50) return 'bg-amber-500';
+  if (pct < 50) return 'status-warning tone-fill bg-amber-500';
   return 'bg-emerald-500';
 }
 

@@ -17,7 +17,7 @@ import { QuotaProgressBar } from './QuotaProgressBar';
 import { ResetTimeText } from './ResetTimeText';
 import { useResetTimeStore } from '../store/useResetTimeStore';
 import { useNowTick } from '../hooks/useNowTick';
-import { formatRelativeTime, isPaidTier } from '../utils/quota';
+import { formatRelativeTime, getQuotaTextColor, isPaidTier } from '../utils/quota';
 
 interface AccountRowProps {
   account: AccountDisplay;
@@ -42,8 +42,6 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
 
   const pct = account.remainingPercentage;
   const isUnknown = pct < 0;
-  const isLow = !isUnknown && pct <= 15;
-  const isMid = !isUnknown && pct > 15 && pct <= 50;
 
   const tier = account.subscriptionTier || 'FREE';
 
@@ -71,7 +69,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
               <span
                 className={`rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${
                   isPaidTier(tier)
-                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                    ? 'bg-action text-action-foreground'
                     : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
                 }`}
               >
@@ -102,17 +100,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
             <span className="font-medium text-neutral-600 dark:text-neutral-400">
               剩余额度
             </span>
-            <span
-              className={`font-mono font-semibold ${
-                isUnknown
-                  ? 'text-neutral-400'
-                  : isLow
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : isMid
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-neutral-900 dark:text-neutral-100'
-              }`}
-            >
+            <span className={`font-mono font-semibold ${isUnknown ? 'text-neutral-400' : getQuotaTextColor(pct, 'plain')}`}>
               {isUnknown ? '未知' : `${pct}%`}
             </span>
           </div>
@@ -147,7 +135,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors shadow-2xs active:scale-[0.98] disabled:cursor-not-allowed ${
               account.isCurrent
                 ? 'bg-neutral-100 text-neutral-400 opacity-60 dark:bg-neutral-800 dark:text-neutral-500'
-                : 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
+                : 'bg-action text-action-foreground hover:bg-action-hover'
             }`}
           >
             {isSwitching ? (
@@ -196,7 +184,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
 
       {/* Row-specific Error Alert */}
       {account.errorMessage && (
-        <div className="mx-4 mb-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+        <div className="mx-4 mb-3 flex items-center gap-2 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
           <span className="leading-snug">{account.errorMessage}</span>
         </div>

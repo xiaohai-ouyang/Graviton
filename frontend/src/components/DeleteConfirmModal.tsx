@@ -60,7 +60,7 @@ export const DeleteConfirmModal: React.FC = () => {
             </button>
             <button
               onClick={executeDeleteAccount}
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-rose-700 active:scale-[0.98] dark:bg-rose-700 dark:hover:bg-rose-600"
+              className="rounded-lg status-error tone-fill bg-rose-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-rose-700 active:scale-[0.98] dark:bg-rose-700 dark:hover:bg-rose-600"
             >
               确认删除
             </button>

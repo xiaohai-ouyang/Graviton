@@ -150,7 +150,7 @@ export const TelecomTrafficPage: React.FC = () => {
               title={maskPhone ? '关闭号码脱敏' : '开启号码脱敏'}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-xs transition-colors active:scale-[0.98] ${
                 maskPhone
-                  ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900'
+                  ? 'border-action bg-action text-action-foreground'
                   : 'border-neutral-200 bg-card text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700'
               }`}
             >
@@ -204,7 +204,7 @@ export const TelecomTrafficPage: React.FC = () => {
               <button
                 type="button"
                 onClick={openAddPhone}
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4" />
                 <span>前往设置添加号码</span>
@@ -268,7 +268,7 @@ export const TelecomTrafficPage: React.FC = () => {
                         onClick={() => setSortMode(opt.id)}
                         className={`relative rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           isActive
-                            ? 'text-white dark:text-neutral-900'
+                            ? 'text-action-foreground'
                             : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200'
                         }`}
                       >
@@ -276,7 +276,7 @@ export const TelecomTrafficPage: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'telecom-sort-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="absolute inset-0 rounded-md bg-neutral-900 shadow-2xs dark:bg-neutral-100"
+                            className="absolute inset-0 rounded-md bg-action shadow-2xs"
                           />
                         )}
                         <span className="relative z-10">{opt.label}</span>

@@ -245,7 +245,7 @@ export const TelecomSettingsSection: React.FC<TelecomSettingsSectionProps> = ({
                         openLogin(carrierId);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>添加号码</span>
@@ -291,7 +291,7 @@ export const TelecomSettingsSection: React.FC<TelecomSettingsSectionProps> = ({
                             <button
                               type="button"
                               onClick={() => openLogin(carrierId, acc)}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-rose-700"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md status-error tone-fill bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-rose-700"
                             >
                               <MessageSquareCode className="h-3 w-3" />
                               <span>重新认证</span>
@@ -341,7 +341,7 @@ export const TelecomSettingsSection: React.FC<TelecomSettingsSectionProps> = ({
                             type="button"
                             disabled={savingRename}
                             onClick={() => void handleSaveRename(acc.id)}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-neutral-900 px-2.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-action px-2.5 text-xs font-medium text-action-foreground hover:bg-action-hover disabled:opacity-50"
                           >
                             {savingRename ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
@@ -557,7 +557,7 @@ function TelecomLoginForm({ target, info, onClose }: {
             <button
               type="button"
               disabled={working !== null}
-              className="text-blue-600 dark:text-blue-400"
+              className="theme-link text-blue-600 dark:text-blue-400"
               onClick={() => {
                 setMethod(sms ? alternative : 'sms');
                 setPuzzle(null);
@@ -625,7 +625,7 @@ function TelecomLoginForm({ target, info, onClose }: {
               type="button"
               disabled={working !== null}
               onClick={() => void loadCaptcha()}
-              className="inline-flex h-9 items-center gap-2 text-[11px] text-blue-600 disabled:opacity-50 dark:text-blue-400"
+              className="inline-flex h-9 items-center gap-2 text-[11px] theme-link text-blue-600 disabled:opacity-50 dark:text-blue-400"
             >
               <img src={captcha.data.image} alt="移动图形验证码" className="h-9 max-w-[150px] rounded-md object-contain" />
               换一张
@@ -676,7 +676,7 @@ function TelecomLoginForm({ target, info, onClose }: {
           disabled={captcha
             ? working !== null || !captcha.text.trim()
             : busy || !validPhone || (sms ? secret.length !== 6 : !secret.trim())}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-neutral-900 px-4 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-action px-4 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {(working === 'login' || (captcha && working === 'send')) && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <span>{captcha ? '验证并发送' : account ? '验证并更新' : '登录并查询'}</span>
@@ -707,7 +707,7 @@ function TelecomLoginForm({ target, info, onClose }: {
         {method === 'cookie' && (
           <button
             type="button"
-            className="ml-1 text-blue-600 hover:underline dark:text-blue-400"
+            className="ml-1 theme-link text-blue-600 hover:underline dark:text-blue-400"
             onClick={() => BrowserOpenURL(carrier === 'unicom'
               ? 'https://iservice.10010.com/e5/query.html'
               : 'https://shop.10086.cn/i/?f=packremainqry')}

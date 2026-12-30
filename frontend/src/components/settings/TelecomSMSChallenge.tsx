@@ -101,7 +101,7 @@ function Puzzle({ challenge, disabled, onVerify, onReload, onCancel }: Props) {
       <div className="mb-2 flex items-center gap-3 text-neutral-600 dark:text-neutral-400">
         <span className="flex-1 font-medium">电信安全验证</span>
         <button type="button" disabled={disabled} onClick={onReload}
-          className="inline-flex items-center gap-1 text-blue-600 disabled:opacity-50 dark:text-blue-400">
+          className="inline-flex items-center gap-1 theme-link text-blue-600 disabled:opacity-50 dark:text-blue-400">
           <RefreshCw className="size-3" />{failed ? '重新加载' : '换一张'}
         </button>
         <button type="button" disabled={disabled} onClick={onCancel} className="disabled:opacity-50">取消</button>

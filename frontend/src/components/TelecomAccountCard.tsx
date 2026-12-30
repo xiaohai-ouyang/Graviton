@@ -57,7 +57,7 @@ export const TelecomAccountCard: React.FC<TelecomAccountCardProps> = ({
     balance !== undefined && balance !== null && balance < 10
       ? 'text-rose-600 dark:text-rose-400'
       : balance !== undefined && balance !== null && balance < 30
-        ? 'text-amber-600 dark:text-amber-400'
+        ? 'status-warning tone-text text-amber-600 dark:text-amber-400'
         : 'text-emerald-600 dark:text-emerald-400';
 
   return (
@@ -84,7 +84,7 @@ export const TelecomAccountCard: React.FC<TelecomAccountCardProps> = ({
               {usage?.customerStars !== undefined && usage?.customerStars !== null && (
                 <span
                   title={`${usage.customerStars} 星级客户`}
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded bg-neutral-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white dark:bg-neutral-100 dark:text-neutral-900"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded bg-action px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-action-foreground"
                 >
                   <Star className="h-2.5 w-2.5 fill-current" />
                   <span>{usage.customerStars}星</span>
@@ -131,7 +131,7 @@ export const TelecomAccountCard: React.FC<TelecomAccountCardProps> = ({
               type="button"
               onClick={() => onReauth(account)}
               aria-label={`重新验证 ${displayName}`}
-              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-rose-700 active:scale-[0.98]"
+              className="inline-flex items-center gap-1 rounded-lg status-error tone-fill bg-rose-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-rose-700 active:scale-[0.98]"
             >
               <MessageSquareCode className="h-3 w-3" />
               <span>重新验证</span>
@@ -282,7 +282,7 @@ export const TelecomAccountCard: React.FC<TelecomAccountCardProps> = ({
           </div>
         ) : (
           usage?.errorMessage && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+            <div className="flex items-center gap-1.5 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span className="line-clamp-2 leading-snug">{usage.errorMessage}</span>
             </div>

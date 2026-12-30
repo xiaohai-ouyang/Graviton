@@ -118,7 +118,7 @@ export const DeepSeekAccountCard: React.FC<DeepSeekAccountCardProps> = ({
       <div className="flex flex-1 flex-col gap-3 p-4">
         {/* Invalid API Key Banner */}
         {balance?.authInvalid && (
-          <div className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/45 dark:text-amber-300">
+          <div className="flex items-center justify-between gap-2.5 rounded-xl border status-warning tone-text tone-surface border-amber-200 bg-amber-50/90 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/45 dark:text-amber-300">
             <span className="inline-flex min-w-0 items-center gap-2">
               <KeyRound className="h-4 w-4 shrink-0" />
               <span className="truncate">
@@ -128,7 +128,7 @@ export const DeepSeekAccountCard: React.FC<DeepSeekAccountCardProps> = ({
             <button
               type="button"
               onClick={() => onEdit(account)}
-              className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+              className="shrink-0 rounded-lg status-warning tone-fill bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
             >
               更新 Key
             </button>

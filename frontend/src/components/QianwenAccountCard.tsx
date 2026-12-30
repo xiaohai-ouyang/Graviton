@@ -133,7 +133,7 @@ export const QianwenAccountCard: React.FC<QianwenAccountCardProps> = ({
       {/* Body */}
       <div className="flex flex-1 flex-col gap-3 p-4">
         {quota?.authExpired && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+          <div className="flex items-center justify-between gap-2 rounded-xl border status-warning tone-text tone-surface border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
             <div className="flex items-center gap-2 min-w-0">
               <KeyRound className="h-4 w-4 shrink-0" />
               <span className="truncate">授权已过期，请重新授权后再查询</span>
@@ -141,7 +141,7 @@ export const QianwenAccountCard: React.FC<QianwenAccountCardProps> = ({
             <button
               type="button"
               onClick={() => onReauth(account)}
-              className="shrink-0 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+              className="shrink-0 rounded-md status-warning tone-fill bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
             >
               重新授权
             </button>

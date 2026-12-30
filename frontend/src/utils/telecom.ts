@@ -185,7 +185,7 @@ export function getTelecomBadgeClass(tone: TelecomStatusTone): string {
     case 'emerald':
       return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
     case 'amber':
-      return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+      return 'status-warning tone-text tone-surface bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
     case 'rose':
       return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
     default:
@@ -196,7 +196,7 @@ export function getTelecomBadgeClass(tone: TelecomStatusTone): string {
 export function getTelecomDataColorClass(remainingPct: number | null): string {
   if (remainingPct === null) return 'text-neutral-900 dark:text-neutral-100';
   if (remainingPct <= 15) return 'text-rose-600 dark:text-rose-400';
-  if (remainingPct <= 35) return 'text-amber-600 dark:text-amber-400';
+  if (remainingPct <= 35) return 'status-warning tone-text text-amber-600 dark:text-amber-400';
   return 'text-emerald-600 dark:text-emerald-400';
 }
 

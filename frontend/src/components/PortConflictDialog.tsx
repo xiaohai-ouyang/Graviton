@@ -116,7 +116,7 @@ export const PortConflictDialog: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl status-warning tone-text tone-surface bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
                   <AlertTriangle className="h-4 w-4" />
                 </div>
                 <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
@@ -144,7 +144,7 @@ export const PortConflictDialog: React.FC = () => {
               {conflicts.length <= 1 ? (
                 <div className="flex items-center justify-between gap-2">
                   <span className="shrink-0 text-neutral-500 dark:text-neutral-400">当前占用</span>
-                  <span className="truncate font-mono text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  <span className="truncate font-mono text-[11px] font-medium status-warning tone-text text-amber-700 dark:text-amber-300">
                     {formatOccupantLabel(conflicts[0]?.occupant)}
                   </span>
                 </div>
@@ -155,10 +155,10 @@ export const PortConflictDialog: React.FC = () => {
                       key={`${item.port}-${item.occupant?.pid ?? 0}`}
                       className="flex items-center justify-between gap-2"
                     >
-                      <span className="shrink-0 rounded bg-amber-100/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                      <span className="shrink-0 rounded status-warning tone-text tone-surface bg-amber-100/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                         :{item.port}
                       </span>
-                      <span className="truncate font-mono text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      <span className="truncate font-mono text-[11px] font-medium status-warning tone-text text-amber-700 dark:text-amber-300">
                         {formatOccupantLabel(item.occupant)}
                       </span>
                     </div>
@@ -217,7 +217,7 @@ export const PortConflictDialog: React.FC = () => {
                   <button
                     type="submit"
                     disabled={!isNewPortValid || Boolean(submittingAction)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-50"
                   >
                     {submittingAction === 'override' && (
                       <Loader2 className="h-3 w-3 animate-spin" />

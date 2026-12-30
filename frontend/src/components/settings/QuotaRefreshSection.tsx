@@ -67,7 +67,7 @@ export function QuotaRefreshSection({ highlight }: { highlight: string }) {
               disabled={saving}
               onClick={() => setDraft({ ...draft, enabled: !draft.enabled })}
               className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors ${
-                draft.enabled ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-200 dark:bg-neutral-700'
+                draft.enabled ? 'bg-action' : 'bg-neutral-200 dark:bg-neutral-700'
               }`}
             >
               <span className={`h-5 w-5 rounded-full bg-white shadow-xs transition-transform dark:bg-neutral-900 ${draft.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -97,7 +97,7 @@ export function QuotaRefreshSection({ highlight }: { highlight: string }) {
                 {invalid ? '请输入 0 到 1440 之间的整数' : '间隔设为 0 可暂停该项自动刷新'}
               </span>
               <button type="submit" disabled={saving || !dirty || invalid}
-                className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white disabled:opacity-40 dark:bg-neutral-100 dark:text-neutral-900">
+                className="shrink-0 rounded-lg bg-action px-3 py-2 text-xs font-medium text-action-foreground disabled:opacity-40">
                 {saving ? '保存中…' : '保存设置'}
               </button>
             </div>

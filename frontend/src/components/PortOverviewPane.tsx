@@ -78,10 +78,10 @@ export const PortOverviewPane: React.FC = () => {
     const portBadgeClass = hasExternal
       ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300'
       : entry.staticClash
-      ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300'
+      ? 'status-warning tone-text tone-surface border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300'
       : isRunning
       ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
-      : 'border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300';
+      : 'theme-number border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300';
 
     return (
       <div
@@ -90,7 +90,7 @@ export const PortOverviewPane: React.FC = () => {
           hasExternal
             ? 'border-rose-200/80 bg-rose-50/30 dark:border-rose-500/25 dark:bg-rose-950/15'
             : entry.staticClash
-            ? 'border-amber-200/80 bg-amber-50/25 dark:border-amber-500/25 dark:bg-amber-950/10'
+            ? 'status-warning tone-surface border-amber-200/80 bg-amber-50/25 dark:border-amber-500/25 dark:bg-amber-950/10'
             : 'border-neutral-200/80 bg-card hover:bg-neutral-50/70 dark:border-neutral-800 dark:bg-neutral-900/70 dark:hover:bg-neutral-900'
         }`}
       >
@@ -151,13 +151,13 @@ export const PortOverviewPane: React.FC = () => {
                 entry.expectedPort &&
                 entry.expectedPort > 0 &&
                 entry.overridePort !== entry.expectedPort && (
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.2 font-mono text-[10px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                  <span className="rounded bg-neutral-100 px-1.5 py-0.2 theme-number font-mono text-[10px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
                     原 :{entry.expectedPort}
                   </span>
                 )}
 
               {entry.staticClash && (
-                <span className="rounded bg-amber-100/80 px-1.5 py-0.2 font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                <span className="rounded status-warning tone-text tone-surface bg-amber-100/80 px-1.5 py-0.2 font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
                   同端口冲突
                 </span>
               )}
@@ -183,7 +183,7 @@ export const PortOverviewPane: React.FC = () => {
                     setConfirmKillPid(null);
                     void killExternalPortProcess(pid);
                   }}
-                  className="inline-flex h-7 items-center rounded-lg bg-rose-600 px-2 text-[11px] font-medium text-white transition-colors hover:bg-rose-500"
+                  className="inline-flex h-7 items-center rounded-lg status-error tone-fill bg-rose-600 px-2 text-[11px] font-medium text-white transition-colors hover:bg-rose-500"
                 >
                   确认终止
                 </button>
@@ -224,7 +224,7 @@ export const PortOverviewPane: React.FC = () => {
                     type="button"
                     onClick={() => void openLocalURL(localUrl)}
                     aria-label={`打开 ${localUrl}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-card theme-link text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </button>
@@ -242,7 +242,7 @@ export const PortOverviewPane: React.FC = () => {
                     type="button"
                     onClick={() => void handleCopyURL(rowKey, localUrl)}
                     aria-label={`复制 ${localUrl}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
                   >
                     {isCopied ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -264,7 +264,7 @@ export const PortOverviewPane: React.FC = () => {
                     type="button"
                     onClick={() => void openLogDrawer(entry.projectId, entry.commandId)}
                     aria-label="查看终端"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
                   >
                     <Terminal className="h-3.5 w-3.5" />
                   </button>
@@ -279,7 +279,7 @@ export const PortOverviewPane: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void stopCommand(entry.commandId)}
-                className="inline-flex h-7 items-center gap-1 rounded-lg bg-rose-600 px-2 text-[11px] font-medium text-white transition-colors hover:bg-rose-500"
+                className="inline-flex h-7 items-center gap-1 rounded-lg status-error tone-fill bg-rose-600 px-2 text-[11px] font-medium text-white transition-colors hover:bg-rose-500"
               >
                 <Square className="h-2.5 w-2.5 fill-current" />
                 <span>停止</span>
@@ -289,7 +289,7 @@ export const PortOverviewPane: React.FC = () => {
             <button
               type="button"
               onClick={() => void startCommand(entry.projectId, entry.commandId)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg bg-neutral-900 px-2.5 text-[11px] font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-action px-2.5 text-[11px] font-medium text-action-foreground transition-colors hover:bg-action-hover"
             >
               <Play className="h-2.5 w-2.5 fill-current" />
               <span>启动</span>
@@ -301,9 +301,9 @@ export const PortOverviewPane: React.FC = () => {
   };
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col bg-white text-neutral-900 dark:bg-[#0d1117] dark:text-neutral-100">
+    <section className="flex min-w-0 flex-1 flex-col bg-panel text-neutral-900 dark:text-neutral-100">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50/90 px-4 py-3 dark:border-neutral-800 dark:bg-[#161b22]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-panel-header/90 dark:bg-panel-header px-4 py-3 dark:border-neutral-800">
         <div className="inline-flex items-center rounded-lg border border-neutral-200/90 bg-neutral-100/80 p-0.5 dark:border-neutral-800 dark:bg-neutral-950/70">
           {(
             [
@@ -328,7 +328,7 @@ export const PortOverviewPane: React.FC = () => {
               >
                 <span>{tab.label}</span>
                 {showAlertDot && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+                  <span className="h-1.5 w-1.5 rounded-full status-warning tone-fill bg-amber-500 dark:bg-amber-400" />
                 )}
               </button>
             );
@@ -341,7 +341,7 @@ export const PortOverviewPane: React.FC = () => {
               type="button"
               onClick={() => void refreshPortOverview()}
               aria-label="刷新端口状态"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${portOverviewLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -358,7 +358,7 @@ export const PortOverviewPane: React.FC = () => {
       <div className="flex-1 overflow-y-auto p-4">
         {filteredEntries.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-neutral-400 dark:text-neutral-500">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-[#161b22]">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-neutral-200 bg-panel-header dark:border-neutral-800">
               <Network className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
             </div>
             <p className="text-sm font-medium text-neutral-700 dark:text-neutral-300">

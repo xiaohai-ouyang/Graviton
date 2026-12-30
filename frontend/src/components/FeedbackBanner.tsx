@@ -50,10 +50,10 @@ export const FeedbackBanner: React.FC = () => {
             onMouseLeave={() => setHovered(false)}
             className={`pointer-events-auto flex min-w-[260px] items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg backdrop-blur-md ${
               isSuccess
-                ? 'border-emerald-200/90 bg-white/95 text-emerald-900 dark:border-emerald-800/70 dark:bg-neutral-900/95 dark:text-emerald-200'
+                ? 'border-emerald-200/90 bg-card/95 text-emerald-900 dark:border-emerald-800/70 dark:bg-neutral-900/95 dark:text-emerald-200'
                 : isError
-                ? 'border-rose-200/90 bg-white/95 text-rose-900 dark:border-rose-800/70 dark:bg-neutral-900/95 dark:text-rose-200'
-                : 'border-neutral-200/90 bg-white/95 text-neutral-800 dark:border-neutral-700/80 dark:bg-neutral-900/95 dark:text-neutral-200'
+                ? 'border-rose-200/90 bg-card/95 text-rose-900 dark:border-rose-800/70 dark:bg-neutral-900/95 dark:text-rose-200'
+                : 'status-info tone-text tone-surface border-neutral-200/90 bg-card/95 text-neutral-800 dark:border-neutral-700/80 dark:bg-neutral-900/95 dark:text-neutral-200'
             }`}
             role="alert"
           >
@@ -63,7 +63,7 @@ export const FeedbackBanner: React.FC = () => {
               ) : isError ? (
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
               ) : (
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600 dark:text-neutral-400" />
+                <Info className="mt-0.5 h-4 w-4 shrink-0 status-info tone-text text-neutral-600 dark:text-neutral-400" />
               )}
               <div className="min-w-0">
                 <p className="font-medium leading-snug break-words">{banner.message}</p>

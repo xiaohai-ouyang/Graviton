@@ -107,7 +107,7 @@ export const MiniMaxQuotaPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewAdd}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
             >
               <KeyRound className="h-4 w-4" />
               <span>前往设置添加 M Plan 密钥</span>

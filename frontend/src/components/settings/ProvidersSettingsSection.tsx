@@ -734,7 +734,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                 type="button"
                 onClick={() => setAgAddOpen((prev) => !prev)}
                 aria-expanded={agAddOpen}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
               >
                 {agAddOpen ? (
                   <ChevronDown className="h-3.5 w-3.5 rotate-180" />
@@ -813,7 +813,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                               type="button"
                               onClick={handleStartOAuth}
                               disabled={oauthStarting}
-                              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {oauthStarting ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -890,7 +890,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                                   <button
                                     type="submit"
                                     disabled={oauthCompleting || !manualCallbackUrl.trim()}
-                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     {oauthCompleting && <Loader2 className="h-3 w-3 animate-spin" />}
                                     <span>提交</span>
@@ -958,7 +958,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                             <button
                               type="submit"
                               disabled={importing || !tokenInput.trim()}
-                              className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                              className="inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {importing ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -978,7 +978,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                             type="button"
                             onClick={handleCaptureCurrent}
                             disabled={capturing}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <MonitorDown className={`h-4 w-4 ${capturing ? 'animate-pulse' : ''}`} />
                             <span>{capturing ? '正在读取并收录...' : '读取本机客户端当前账号'}</span>
@@ -1009,7 +1009,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                     </span>
                     {acc.isForbidden && (
                       <span
-                        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                        className="inline-flex shrink-0 items-center gap-0.5 rounded status-warning tone-text tone-surface bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                         title={acc.errorMessage || '账号受限'}
                       >
                         <AlertTriangle className="h-2.5 w-2.5" />
@@ -1068,7 +1068,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                 type="button"
                 onClick={toggleQwConnect}
                 aria-expanded={qwConnectOpen}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
               >
                 {qwConnectOpen ? (
                   <ChevronDown className="h-3.5 w-3.5 rotate-180" />
@@ -1097,14 +1097,14 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
               >
                 <div className="mt-4 space-y-4 rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-950/40">
                   {qwReauthTarget && (
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+                    <div className="flex items-center justify-between gap-2 rounded-lg border status-warning tone-text tone-surface border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
                       <span className="truncate">
                         重新授权目标账号：<strong className="font-semibold">{qwReauthLabel}</strong>
                       </span>
                       <button
                         type="button"
                         onClick={() => setQwReauthTarget(null)}
-                        className="shrink-0 text-[11px] font-medium text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100"
+                        className="shrink-0 text-[11px] font-medium status-warning tone-text text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100"
                       >
                         改为连接新账号
                       </button>
@@ -1116,7 +1116,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                       type="button"
                       onClick={handleStartQwAuth}
                       disabled={qwStarting}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {qwStarting ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1160,7 +1160,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                           <button
                             type="button"
                             onClick={() => BrowserOpenURL(qwSession.verificationUrl)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium theme-link text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
                           >
                             <ExternalLink className="h-3 w-3" />
                             再次打开浏览器
@@ -1266,7 +1266,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                         {displayName}
                       </span>
                       {authExpired && (
-                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded status-warning tone-text tone-surface bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
                           <KeyRound className="h-2.5 w-2.5" />
                           认证过期
                         </span>
@@ -1277,7 +1277,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                         <button
                           type="button"
                           onClick={() => openQwReauth(acc)}
-                          className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                          className="shrink-0 rounded-md status-warning tone-fill bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                         >
                           重新认证
                         </button>
@@ -1335,7 +1335,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                 type="button"
                 onClick={toggleDsPanel}
                 aria-expanded={dsPanelOpen}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
               >
                 {dsPanelOpen ? (
                   <ChevronDown className="h-3.5 w-3.5 rotate-180" />
@@ -1367,7 +1367,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                   className="mt-4 space-y-3.5 rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-950/40"
                 >
                   {dsEditTarget && (
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
+                    <div className="flex items-center justify-between gap-2 rounded-lg border status-info tone-text tone-surface border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
                       <span className="truncate">
                         正在编辑账号：
                         <strong className="font-semibold">{dsEditTarget.name}</strong>
@@ -1385,7 +1385,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                           setDsKeyInput('');
                           setDsErrorMsg(null);
                         }}
-                        className="shrink-0 text-[11px] font-medium text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
+                        className="shrink-0 text-[11px] font-medium theme-link text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
                       >
                         改为添加新账号
                       </button>
@@ -1463,7 +1463,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                         (!dsEditTarget && !dsKeyInput.trim()) ||
                         (Boolean(dsEditTarget) && !dsNameInput.trim() && !dsKeyInput.trim())
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {dsSaving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1524,7 +1524,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                           type="button"
                           onClick={() => openDsEdit(acc)}
                           aria-label={`重新认证 DeepSeek 账号 ${acc.name}`}
-                          className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                          className="shrink-0 rounded-md status-warning tone-fill bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                         >
                           重新认证
                         </button>
@@ -1591,7 +1591,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                 type="button"
                 onClick={toggleMmPanel}
                 aria-expanded={mmPanelOpen}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
               >
                 {mmPanelOpen ? (
                   <ChevronDown className="h-3.5 w-3.5 rotate-180" />
@@ -1623,7 +1623,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                   className="mt-4 space-y-3.5 rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-950/40"
                 >
                   {mmEditTarget && (
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
+                    <div className="flex items-center justify-between gap-2 rounded-lg border status-info tone-text tone-surface border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
                       <span className="truncate">
                         正在编辑账号：
                         <strong className="font-semibold">{mmEditTarget.name}</strong>
@@ -1641,7 +1641,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                           setMmKeyInput('');
                           setMmErrorMsg(null);
                         }}
-                        className="shrink-0 text-[11px] font-medium text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
+                        className="shrink-0 text-[11px] font-medium theme-link text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
                       >
                         改为添加新账号
                       </button>
@@ -1728,7 +1728,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                     <button
                       type="submit"
                       disabled={mmSaving}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3 py-1.5 text-xs font-medium text-action-foreground hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {mmSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       <span>
@@ -1789,7 +1789,7 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
                           type="button"
                           onClick={() => openMmEdit(acc)}
                           aria-label={`重新认证 MiniMax 账号 ${acc.name}`}
-                          className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                          className="shrink-0 rounded-md status-warning tone-fill bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
                         >
                           重新认证
                         </button>

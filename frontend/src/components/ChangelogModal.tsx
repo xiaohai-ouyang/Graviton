@@ -201,7 +201,7 @@ export const ChangelogModal: React.FC = () => {
                           {relChannel.label}
                         </span>
                         {isCurrent && (
-                          <span className="rounded-md bg-neutral-900 px-1.5 py-0.5 text-[10px] font-medium text-white dark:bg-neutral-100 dark:text-neutral-900">
+                          <span className="rounded-md bg-action px-1.5 py-0.5 text-[10px] font-medium text-action-foreground">
                             当前版本
                           </span>
                         )}

@@ -31,12 +31,12 @@ export const UpdateStatusBar: React.FC = () => {
           className="overflow-hidden"
         >
           {waiting ? (
-            <div className="flex flex-wrap items-center gap-2 border-b border-amber-200/80 bg-amber-50 px-5 py-2.5 text-xs text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
+            <div className="flex flex-wrap items-center gap-2 border-b status-info tone-text tone-surface border-amber-200/80 bg-amber-50 px-5 py-2.5 text-xs text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
               <Hourglass className="h-3.5 w-3.5 shrink-0" />
               <span className="min-w-0 flex-1">
                 v{state.latestVersion} 已安装完成，将在当前任务与托管进程全部结束后自动重启应用
                 {state.busyReasons && state.busyReasons.length > 0 && (
-                  <span className="text-amber-700/80 dark:text-amber-300/80">
+                  <span className="status-info tone-text text-amber-700/80 dark:text-amber-300/80">
                     （{state.busyReasons.join('；')}）
                   </span>
                 )}
@@ -44,14 +44,14 @@ export const UpdateStatusBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/60"
+                className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium status-info tone-text tone-surface text-amber-800 transition-colors hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/60"
               >
                 查看详情
               </button>
               <button
                 type="button"
                 onClick={() => void cancelDeferred()}
-                className="shrink-0 rounded-md border border-amber-300/80 px-2 py-1 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/60"
+                className="shrink-0 rounded-md border status-info tone-text tone-surface border-amber-300/80 px-2 py-1 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/60"
               >
                 取消预约
               </button>
@@ -72,7 +72,7 @@ export const UpdateStatusBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void restartToApply()}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-800 dark:bg-emerald-500 dark:text-neutral-950 dark:hover:bg-emerald-400"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md status-success tone-fill bg-emerald-700 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-800 dark:bg-emerald-500 dark:text-neutral-950 dark:hover:bg-emerald-400"
               >
                 <RotateCcw className="h-3 w-3" />
                 立即重启

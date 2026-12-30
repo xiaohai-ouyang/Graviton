@@ -7,6 +7,7 @@ import { ResetTimeText } from './ResetTimeText';
 import { useResetTimeStore } from '../store/useResetTimeStore';
 import { useNowTick } from '../hooks/useNowTick';
 import { adaptiveGridCols } from '../utils/layout';
+import { getQuotaTextColor } from '../utils/quota';
 
 interface AccountQuotaDetailProps {
   account: AccountDisplay;
@@ -63,8 +64,6 @@ export const AccountQuotaDetail: React.FC<AccountQuotaDetailProps> = ({ account 
                     {group.buckets && group.buckets.length > 0 ? (
                       group.buckets.map((b, bIdx) => {
                         const pct = Math.round(b.remainingFraction * 100);
-                        const isLow = pct <= 15;
-                        const isMid = pct > 15 && pct <= 50;
 
                         return (
                           <div key={bIdx} className="space-y-1">
@@ -72,13 +71,7 @@ export const AccountQuotaDetail: React.FC<AccountQuotaDetailProps> = ({ account 
                               <span className="font-medium text-neutral-600 dark:text-neutral-300">
                                 {b.displayName || b.window || b.bucketId || '配额窗口'}
                               </span>
-                              <span className={`font-mono font-semibold ${
-                                isLow
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : isMid
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-neutral-900 dark:text-neutral-100'
-                              }`}>
+                              <span className={`font-mono font-semibold ${getQuotaTextColor(pct, 'plain')}`}>
                                 {pct}%
                               </span>
                             </div>
@@ -134,13 +127,7 @@ export const AccountQuotaDetail: React.FC<AccountQuotaDetailProps> = ({ account 
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     {m.displayName || m.name}
                   </span>
-                  <span className={`font-mono font-semibold ${
-                    m.percentage <= 15 && m.percentage >= 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : m.percentage <= 50 && m.percentage > 15
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-neutral-900 dark:text-neutral-100'
-                  }`}>
+                  <span className={`font-mono font-semibold ${getQuotaTextColor(m.percentage, 'plain')}`}>
                     {m.percentage >= 0 ? `${m.percentage}%` : '未知'}
                   </span>
                   {m.resetTime && (

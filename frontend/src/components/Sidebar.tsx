@@ -170,7 +170,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'justify-center' : 'w-full'
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-xs dark:bg-neutral-100 dark:text-neutral-900">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-action text-action-foreground shadow-xs">
             <ShieldCheck className="h-5 w-5" />
           </div>
           {!collapsed && (
@@ -198,7 +198,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
           } ${
             isOverviewActive
-              ? 'text-white dark:text-neutral-900'
+              ? 'text-action-foreground'
               : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
           }`}
         >
@@ -206,7 +206,7 @@ export const Sidebar: React.FC = () => {
             <motion.span
               layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+              className="inset-0 absolute rounded-lg bg-action shadow-xs"
             />
           )}
           <LayoutGrid className="relative z-10 h-4 w-4 shrink-0" />
@@ -234,7 +234,7 @@ export const Sidebar: React.FC = () => {
               collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
             } ${
               collapsed && isQuotaRoute
-                ? 'text-white dark:text-neutral-900'
+                ? 'text-action-foreground'
                 : isQuotaRoute
                   ? 'text-neutral-900 dark:text-neutral-100'
                   : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
@@ -244,7 +244,7 @@ export const Sidebar: React.FC = () => {
               <motion.span
                 layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+                className="inset-0 absolute rounded-lg bg-action shadow-xs"
               />
             )}
             <span className="relative z-10 flex items-center gap-2.5 truncate">
@@ -294,7 +294,7 @@ export const Sidebar: React.FC = () => {
                         aria-current={isActive ? 'page' : undefined}
                         className={`relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
                           isActive
-                            ? 'text-white dark:text-neutral-900'
+                            ? 'text-action-foreground'
                             : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
                         }`}
                       >
@@ -302,7 +302,7 @@ export const Sidebar: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+                            className="inset-0 absolute rounded-lg bg-action shadow-xs"
                           />
                         )}
                         <span className="relative z-10 flex min-w-0 items-center gap-2">
@@ -312,7 +312,7 @@ export const Sidebar: React.FC = () => {
                         <span
                           className={`relative z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             isActive
-                              ? 'bg-white/20 text-white dark:bg-neutral-900/15 dark:text-neutral-900'
+                              ? 'bg-white/20 text-action-foreground dark:bg-neutral-900/15'
                               : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
                           }`}
                         >
@@ -348,7 +348,7 @@ export const Sidebar: React.FC = () => {
               collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
             } ${
               collapsed && isTrafficRoute
-                ? 'text-white dark:text-neutral-900'
+                ? 'text-action-foreground'
                 : isTrafficRoute
                   ? 'text-neutral-900 dark:text-neutral-100'
                   : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
@@ -358,7 +358,7 @@ export const Sidebar: React.FC = () => {
               <motion.span
                 layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+                className="inset-0 absolute rounded-lg bg-action shadow-xs"
               />
             )}
             <span className="relative z-10 flex items-center gap-2.5 truncate">
@@ -408,7 +408,7 @@ export const Sidebar: React.FC = () => {
                         aria-current={isActive ? 'page' : undefined}
                         className={`relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
                           isActive
-                            ? 'text-white dark:text-neutral-900'
+                            ? 'text-action-foreground'
                             : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
                         }`}
                       >
@@ -416,7 +416,7 @@ export const Sidebar: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+                            className="inset-0 absolute rounded-lg bg-action shadow-xs"
                           />
                         )}
                         <span className="relative z-10 flex min-w-0 items-center gap-2">
@@ -426,7 +426,7 @@ export const Sidebar: React.FC = () => {
                         <span
                           className={`relative z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             isActive
-                              ? 'bg-white/20 text-white dark:bg-neutral-900/15 dark:text-neutral-900'
+                              ? 'bg-white/20 text-action-foreground dark:bg-neutral-900/15'
                               : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
                           }`}
                         >
@@ -451,7 +451,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
           } ${
             isEnvActive
-              ? 'text-white dark:text-neutral-900'
+              ? 'text-action-foreground'
               : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
           }`}
         >
@@ -459,7 +459,7 @@ export const Sidebar: React.FC = () => {
             <motion.span
               layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+              className="inset-0 absolute rounded-lg bg-action shadow-xs"
             />
           )}
           <Layers className="relative z-10 h-4 w-4 shrink-0" />
@@ -495,7 +495,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'h-9 w-9 justify-center' : 'w-full gap-2.5 px-3 py-2'
           } ${
             settingsOpen
-              ? 'bg-neutral-900 text-white shadow-xs dark:bg-neutral-100 dark:text-neutral-900'
+              ? 'bg-action text-action-foreground shadow-xs'
               : 'border border-neutral-200 bg-card text-neutral-700 shadow-2xs hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700'
           }`}
         >
@@ -524,9 +524,9 @@ export const Sidebar: React.FC = () => {
               updateInstalled
                 ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60'
                 : updateWaiting
-                  ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60'
+                  ? 'status-info tone-text tone-surface bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60'
                   : updateReady || updateInstalling
-                    ? 'bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60'
+                    ? 'status-info tone-text tone-surface bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60'
                     : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
             } ${
               collapsed
@@ -550,7 +550,7 @@ export const Sidebar: React.FC = () => {
                 {(updateInstalled || updateReady || updateDownloading) && (
                   <span
                     className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${
-                      updateInstalled ? 'bg-emerald-500' : 'bg-sky-500'
+                      updateInstalled ? 'bg-emerald-500' : 'status-info tone-fill bg-sky-500'
                     }`}
                   />
                 )}
@@ -575,7 +575,7 @@ export const Sidebar: React.FC = () => {
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">安装更新 v{updateState?.latestVersion}</span>
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full status-info tone-fill bg-sky-500" />
               </span>
             ) : (
               <>
@@ -584,7 +584,7 @@ export const Sidebar: React.FC = () => {
                   <span className="truncate">v{appInfo.version}</span>
                   {updateDownloading && (
                     <span
-                      className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sky-500"
+                      className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full status-info tone-fill bg-sky-500"
                       title={`正在下载更新 ${updateState?.progress ?? 0}%`}
                     />
                   )}

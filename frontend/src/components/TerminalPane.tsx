@@ -28,15 +28,15 @@ const getLogLineColorClass = (entry: LogEntry): string => {
     if (entry.line.includes('状态: error')) {
       return 'text-rose-600 dark:text-rose-400';
     }
-    return 'text-sky-600 dark:text-sky-400/90';
+    return 'status-info tone-text text-sky-600 dark:text-sky-400/90';
   }
   if (entry.stream === 'stderr') {
     const line = entry.line;
     if (STDERR_WARN_RE.test(line) && !/^\s*(error|fatal|critical)\b/i.test(line)) {
-      return 'text-amber-600 dark:text-amber-400';
+      return 'status-warning tone-text text-amber-600 dark:text-amber-400';
     }
     if (STDERR_INFO_RE.test(line) && !STDERR_ERROR_RE.test(line)) {
-      return 'text-neutral-800 dark:text-neutral-200';
+      return 'status-info tone-text text-neutral-800 dark:text-neutral-200';
     }
     if (STDERR_ERROR_RE.test(line)) {
       return 'text-rose-600 dark:text-rose-400';
@@ -182,8 +182,8 @@ export const TerminalPane: React.FC = () => {
 
   if (!project || !command) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col items-center justify-center bg-white px-6 text-center text-neutral-500 dark:bg-[#0d1117] dark:text-neutral-400">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-[#161b22]">
+      <div className="flex min-w-0 flex-1 flex-col items-center justify-center bg-panel px-6 text-center text-neutral-500 dark:text-neutral-400">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-neutral-200 bg-panel-header dark:border-neutral-800">
           <Terminal className="h-5 w-5 text-neutral-400 dark:text-neutral-500" />
         </div>
         <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">终端输出面板</p>
@@ -195,9 +195,9 @@ export const TerminalPane: React.FC = () => {
   }
 
   return (
-    <section className="relative flex min-w-0 flex-1 flex-col bg-white text-neutral-900 dark:bg-[#0d1117] dark:text-neutral-100">
+    <section className="relative flex min-w-0 flex-1 flex-col bg-panel text-neutral-900 dark:text-neutral-100">
       {/* Terminal Header */}
-      <div className="space-y-1.5 border-b border-neutral-200 bg-neutral-50/90 px-4 py-3 dark:border-neutral-800 dark:bg-[#161b22]">
+      <div className="space-y-1.5 border-b border-neutral-200 bg-panel-header/90 dark:bg-panel-header px-4 py-3 dark:border-neutral-800">
         {/* Row 1: Project / Command Title + Runtime Status Pill */}
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
@@ -322,8 +322,8 @@ export const TerminalPane: React.FC = () => {
                     cmdExternalClash
                       ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
                       : cmdStaticClash
-                      ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'
-                      : 'border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
+                      ? 'status-warning tone-text tone-surface border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'
+                      : 'theme-number border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
                   }`}
                 >
                   :{command.expectedPort}
@@ -353,7 +353,7 @@ export const TerminalPane: React.FC = () => {
         {/* Hover-revealed Copy & Clear floating toolbar */}
         {logs.length > 0 && (
           <div
-            className={`absolute top-3 right-5 z-10 inline-flex items-center gap-0.5 rounded-lg border border-neutral-200/90 bg-white/90 p-0.5 shadow-md backdrop-blur-xs transition-opacity duration-150 dark:border-neutral-700/90 dark:bg-neutral-800/90 ${
+            className={`absolute top-3 right-5 z-10 inline-flex items-center gap-0.5 rounded-lg border border-neutral-200/90 bg-card/90 p-0.5 shadow-md backdrop-blur-xs transition-opacity duration-150 dark:border-neutral-700/90 dark:bg-neutral-800/90 ${
               copied
                 ? 'pointer-events-auto opacity-100'
                 : 'pointer-events-none opacity-0 group-hover/output:pointer-events-auto group-hover/output:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
@@ -443,7 +443,7 @@ export const TerminalPane: React.FC = () => {
           <button
             type="button"
             onClick={scrollToBottom}
-            className="absolute right-5 bottom-4 inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-lg backdrop-blur-xs transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800/95 dark:text-neutral-200 dark:hover:bg-neutral-700"
+            className="absolute right-5 bottom-4 inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-card/95 px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-lg backdrop-blur-xs transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800/95 dark:text-neutral-200 dark:hover:bg-neutral-700"
           >
             <ArrowDown className="h-3.5 w-3.5" />
             <span>回到底部</span>

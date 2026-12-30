@@ -121,10 +121,10 @@ export const UpdateModal: React.FC = () => {
         : '发现新版本';
 
   const headerIconClass = isWaiting
-    ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+    ? 'status-info tone-text tone-surface bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
     : isInstalled
       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
-      : 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300';
+      : 'status-info tone-text tone-surface bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300';
 
   const openGitHub = async () => {
     if (!state.releaseUrl) return;
@@ -235,12 +235,12 @@ export const UpdateModal: React.FC = () => {
             {/* Body */}
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {isInstalling && (
-                <div className="rounded-xl border border-sky-200/80 bg-sky-50 p-3.5 dark:border-sky-800/70 dark:bg-sky-950/50">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-sky-800 dark:text-sky-200">
+                <div className="rounded-xl border status-info tone-surface border-sky-200/80 bg-sky-50 p-3.5 dark:border-sky-800/70 dark:bg-sky-950/50">
+                  <div className="flex items-center gap-2 text-xs font-semibold status-info tone-text text-sky-800 dark:text-sky-200">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     正在安装 v{state.latestVersion}，请稍候…
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-sky-700 dark:text-sky-300">
+                  <p className="mt-1 text-[11px] leading-relaxed status-info tone-text text-sky-700 dark:text-sky-300">
                     {state.installMode === 'nsis'
                       ? '请在系统弹出的权限提示中确认管理员授权；安装将在当前安装目录原地完成，完成后会提示您重启应用。'
                       : '正在应用新版本程序文件，完成后会提示您重启应用以生效。'}
@@ -261,19 +261,19 @@ export const UpdateModal: React.FC = () => {
               )}
 
               {isWaiting && (
-                <div className="rounded-xl border border-amber-200/80 bg-amber-50 p-3.5 dark:border-amber-800/70 dark:bg-amber-950/50">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-200">
+                <div className="rounded-xl border status-info tone-surface border-amber-200/80 bg-amber-50 p-3.5 dark:border-amber-800/70 dark:bg-amber-950/50">
+                  <div className="flex items-center gap-2 text-xs font-semibold status-info tone-text text-amber-800 dark:text-amber-200">
                     <Hourglass className="h-3.5 w-3.5" />
                     已预约空闲后自动重启
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
+                  <p className="mt-1 text-[11px] leading-relaxed status-info tone-text text-amber-700 dark:text-amber-300">
                     更新已安装完成，以下任务全部结束后将立即自动重启应用以启用新版本：
                   </p>
                   <ul className="mt-2 space-y-1">
                     {(state.busyReasons || []).map((reason, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300"
+                        className="flex items-start gap-1.5 text-[11px] status-info tone-text text-amber-700 dark:text-amber-300"
                       >
                         <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" />
                         {reason}
@@ -333,7 +333,7 @@ export const UpdateModal: React.FC = () => {
                       type="button"
                       disabled={restartingNow}
                       onClick={() => void (isWaiting ? restartNow() : restartToApply())}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-60"
                     >
                       {restartingNow ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -365,7 +365,7 @@ export const UpdateModal: React.FC = () => {
                       type="button"
                       disabled={!isReady || isInstalling}
                       onClick={() => void installUpdate()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-60"
                     >
                       {isInstalling ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

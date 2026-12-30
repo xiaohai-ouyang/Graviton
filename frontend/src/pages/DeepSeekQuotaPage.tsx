@@ -111,7 +111,7 @@ export const DeepSeekQuotaPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewAdd}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 active:scale-[0.98] dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2.5 text-xs font-medium text-action-foreground shadow-xs transition-colors hover:bg-action-hover active:scale-[0.98]"
             >
               <KeyRound className="h-4 w-4" />
               <span>前往设置添加 API Key</span>
@@ -131,7 +131,7 @@ export const DeepSeekQuotaPage: React.FC = () => {
                       可用 {summary.availableCount} / {accounts.length}
                     </span>
                     {summary.invalidKeyCount > 0 && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
+                      <span className="rounded status-warning tone-text tone-surface bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300">
                         {summary.invalidKeyCount} 个 Key 失效
                       </span>
                     )}

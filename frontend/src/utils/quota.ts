@@ -130,16 +130,17 @@ export function formatBucketLabel(label?: string): string {
   return label;
 }
 
-export function getQuotaTextColor(pct: number): string {
+export function getQuotaTextColor(pct: number, style: 'default' | 'plain' = 'default'): string {
   if (pct < 0) return 'text-neutral-400 dark:text-neutral-500';
   if (pct <= 15) return 'text-rose-600 dark:text-rose-400';
-  if (pct <= 50) return 'text-amber-600 dark:text-amber-400';
+  if (pct <= 50) return 'status-warning tone-text text-amber-600 dark:text-amber-400';
+  if (style === 'plain') return 'status-success tone-text text-neutral-900 dark:text-neutral-100';
   return 'text-emerald-600 dark:text-emerald-400';
 }
 
 export function getQuotaBarColor(pct: number): string {
   if (pct <= 15) return 'bg-rose-500';
-  if (pct <= 50) return 'bg-amber-500';
+  if (pct <= 50) return 'status-warning tone-fill bg-amber-500';
   return 'bg-emerald-500 dark:bg-emerald-400';
 }
 

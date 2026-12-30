@@ -216,7 +216,7 @@ export const SortableProjectCard: React.FC<ProjectCardProps> = (props) => {
         const badgeClass = firstExternal
           ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
           : hasStaticClash
-          ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+          ? 'status-warning tone-text tone-surface bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
           : 'bg-neutral-200/70 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400';
 
         const tipLines: string[] = [
@@ -325,7 +325,7 @@ export const SortableProjectCard: React.FC<ProjectCardProps> = (props) => {
                 type="button"
                 onClick={() => onStop(cmd.id)}
                 title="停止"
-                className="inline-flex h-6 items-center gap-1 rounded-md bg-rose-600 px-2 text-[11px] font-medium text-white transition-colors hover:bg-rose-500"
+                className="inline-flex h-6 items-center gap-1 rounded-md status-error tone-fill bg-rose-600 px-2 text-[11px] font-medium text-white transition-colors hover:bg-rose-500"
               >
                 <Square className="h-2 w-2 fill-current" />
                 <span>停止</span>
@@ -335,7 +335,7 @@ export const SortableProjectCard: React.FC<ProjectCardProps> = (props) => {
             <button
               type="button"
               onClick={() => onStart(cmd.id)}
-              className="inline-flex h-6 items-center gap-1 rounded-md bg-neutral-900 px-2 text-[11px] font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex h-6 items-center gap-1 rounded-md bg-action px-2 text-[11px] font-medium text-action-foreground transition-colors hover:bg-action-hover"
             >
               <Play className="h-2 w-2 fill-current" />
               <span>启动</span>

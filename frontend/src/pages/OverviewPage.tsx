@@ -200,7 +200,7 @@ export const OverviewPage: React.FC = () => {
               title={maskAccount ? '关闭账号打码' : '开启账号打码（截图脱敏）'}
               className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium shadow-2xs transition-colors active:scale-[0.98] ${
                 maskAccount
-                  ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900'
+                  ? 'border-action bg-action text-action-foreground'
                   : 'border-neutral-200/90 bg-card text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700'
               }`}
             >
@@ -321,7 +321,7 @@ export const OverviewPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 group-hover:text-indigo-700 dark:text-indigo-400 dark:group-hover:text-indigo-300">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium theme-link text-indigo-600 group-hover:text-indigo-700 dark:text-indigo-400 dark:group-hover:text-indigo-300">
                   <Link2 className="h-3.5 w-3.5" />
                   前往设置连接
                 </span>
@@ -348,7 +348,7 @@ export const OverviewPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium theme-link text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">
                   <KeyRound className="h-3.5 w-3.5" />
                   前往设置添加
                 </span>
@@ -375,7 +375,7 @@ export const OverviewPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium theme-link text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">
                   <KeyRound className="h-3.5 w-3.5" />
                   前往设置添加
                 </span>

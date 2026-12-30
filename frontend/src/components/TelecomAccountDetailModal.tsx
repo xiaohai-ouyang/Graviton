@@ -190,7 +190,7 @@ export const TelecomAccountDetailModal: React.FC<TelecomAccountDetailModalProps>
                         type="button"
                         onClick={() => void handleSaveName()}
                         disabled={savingName}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-neutral-900 px-2.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-action px-2.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-50"
                       >
                         {savingName ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -214,7 +214,7 @@ export const TelecomAccountDetailModal: React.FC<TelecomAccountDetailModalProps>
                         {displayName}
                       </Dialog.Title>
                       {usage?.customerStars !== undefined && usage?.customerStars !== null && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white dark:bg-neutral-100 dark:text-neutral-900">
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-action px-2 py-0.5 text-[10px] font-semibold tracking-wide text-action-foreground">
                           <Star className="h-2.5 w-2.5 fill-current" />
                           <span>{usage.customerStars}星</span>
                         </span>
@@ -273,7 +273,7 @@ export const TelecomAccountDetailModal: React.FC<TelecomAccountDetailModalProps>
                   <button
                     type="button"
                     onClick={handleReauth}
-                    className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-rose-700"
+                    className="rounded-lg status-error tone-fill bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-rose-700"
                   >
                     重新验证
                   </button>
@@ -281,14 +281,14 @@ export const TelecomAccountDetailModal: React.FC<TelecomAccountDetailModalProps>
               )}
 
               {usage?.errorMessage && !usage?.authInvalid && (
-                <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                <div className="flex items-center gap-2 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-3.5 py-2.5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span className="break-all">{usage.errorMessage}</span>
                 </div>
               )}
 
               {unavailableText && (
-                <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3.5 py-2 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                <div className="flex items-center gap-2 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-3.5 py-2 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>部分明细暂不可用：{unavailableText}</span>
                 </div>
@@ -549,7 +549,7 @@ export const TelecomAccountDetailModal: React.FC<TelecomAccountDetailModalProps>
                   type="button"
                   onClick={() => void refreshAccount(account.id)}
                   disabled={isRefreshing}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-medium text-action-foreground shadow-2xs transition-colors hover:bg-action-hover active:scale-[0.98] disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                   <span>{isRefreshing ? '刷新中...' : '刷新'}</span>
