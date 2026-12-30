@@ -272,6 +272,9 @@ export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({ account,
 
           {/* Modal Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200/80 bg-neutral-50/60 px-6 py-3.5 rounded-b-2xl dark:border-neutral-800 dark:bg-neutral-950/50">
+            <p className="w-full text-xs text-neutral-600 dark:text-neutral-400">
+              请先保存工作。切换时 Antigravity 将自动退出，必要时会强制结束旧进程。
+            </p>
             <button
               onClick={handleDelete}
               disabled={isSwitching}
@@ -292,10 +295,10 @@ export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({ account,
               </button>
 
               <button
-                title="将重启 Antigravity 并加载该账号的配置和会话缓存，请先保存工作"
+                title={account.isCurrent ? '使用该账号独立的配置和会话缓存' : '使用与桌面快捷方式相同的默认环境'}
                 onClick={() => {
                   onClose();
-                  void switchAccount(account.id);
+                  void switchAccount(account.id, account.isCurrent ? 'isolated' : 'default');
                 }}
                 disabled={isSwitching || isRefreshing}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"

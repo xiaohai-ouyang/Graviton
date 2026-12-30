@@ -38,7 +38,7 @@ interface AccountState {
   refreshAccountQuota: (id: string) => Promise<void>;
   refreshAllQuotas: () => Promise<void>;
   applyQuotaProgress: (result: BatchRefreshResult) => void;
-  switchAccount: (id: string) => Promise<void>;
+  switchAccount: (id: string, mode?: 'default' | 'isolated') => Promise<void>;
   confirmDeleteAccount: (account: AccountDisplay) => void;
   cancelDeleteAccount: () => void;
   executeDeleteAccount: () => Promise<void>;
@@ -117,7 +117,9 @@ export const useAccountStore = create<AccountState>((set, get) => ({
             : acc
         ),
         refreshingIds: { ...state.refreshingIds, [id]: false },
-        banner: { type: 'success', message: `账号 ${updated.email} 额度已更新` },
+        banner: updated.errorMessage
+          ? { type: 'error', message: updated.errorMessage }
+          : { type: 'success', message: `账号 ${updated.email} 额度已更新` },
       }));
     } catch (e) {
       const err = parseError(e);
@@ -221,16 +223,18 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     });
   },
 
-  switchAccount: async (id: string) => {
+  switchAccount: async (id, mode = 'default') => {
     const acc = get().accounts.find((a) => a.id === id);
     const email = acc ? acc.email : id;
+    const isolated = mode === 'isolated';
+    const action = isolated ? `正在打开 ${email} 的独立环境` : `正在默认环境中切换至 ${email}`;
     set((state) => ({
       switchingIds: { ...state.switchingIds, [id]: true },
-      banner: { type: 'info', message: `正在切换至账号 ${email}，如出现 Antigravity 安装向导，请完成或跳过。` },
+      banner: { type: 'info', message: `${action}。请先保存工作，Antigravity 将自动退出，必要时会强制结束旧进程。如出现安装向导，请完成或跳过。` },
     }));
 
     try {
-      const res = await api.switchAccount(id);
+      const res = await (isolated ? api.openIsolatedEnvironment(id) : api.switchAccount(id));
       const accounts = await api.listAccounts();
       set((state) => ({
         accounts,

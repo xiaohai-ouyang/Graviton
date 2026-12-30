@@ -141,6 +141,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => switchAccount(account.id)}
+            title="切换会重启 Antigravity，必要时强制退出，请先保存工作"
             disabled={account.isCurrent || isSwitching || isRefreshing}
             aria-label={`切换到账号 ${account.email}`}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors shadow-2xs active:scale-[0.98] disabled:cursor-not-allowed ${

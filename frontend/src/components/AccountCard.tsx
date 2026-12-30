@@ -105,6 +105,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, onOpenDetail 
           ) : (
             <button
               onClick={() => switchAccount(account.id)}
+              title="切换会重启 Antigravity，必要时强制退出，请先保存工作"
               disabled={isSwitching || isRefreshing}
               aria-label={`切换到账号 ${account.email}`}
               className="inline-flex items-center gap-1 rounded-lg bg-neutral-900 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"

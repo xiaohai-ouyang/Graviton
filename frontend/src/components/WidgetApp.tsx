@@ -59,9 +59,9 @@ function getBucketSummary(group?: QuotaGroup): {
   let weeklyReset: string | undefined;
 
   for (const b of group.buckets) {
-    const lbl = (b.window || b.displayName || '').toLowerCase();
+    const lbl = (b.window || b.displayName || b.bucketId || '').toLowerCase();
     const pct = Math.round(b.remainingFraction * 100);
-    if (lbl.includes('weekly')) {
+    if (lbl.includes('week') || lbl === '7d') {
       weeklyPct = pct;
       weeklyReset = b.resetTime;
     } else if (lbl.includes('5') || lbl.includes('five')) {
@@ -461,7 +461,7 @@ export const WidgetApp: React.FC = () => {
                         <button
                           onClick={() => void postAction('/api/switch', { id: acc.id })}
                           disabled={isSw || isRef}
-                          title="切换到此账号"
+                          title="切换会重启 Antigravity，必要时强制退出，请先保存工作"
                           className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2 py-1 text-[10px] font-medium text-white transition-colors hover:bg-neutral-700 disabled:opacity-40 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
                         >
                           {isSw ? (
