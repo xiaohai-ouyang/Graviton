@@ -618,8 +618,8 @@ export const EnvironmentPage: React.FC = () => {
   return (
     <div className="flex h-screen flex-col overflow-hidden">
       {/* Top Bar */}
-      <header className="shrink-0 border-b border-neutral-200/80 bg-card/80 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/80">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+      <header className="flex min-h-16 shrink-0 items-center border-b border-neutral-200/80 bg-card/80 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/80">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-2.5">
           <div className="flex items-center gap-3">
             <h2 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
               环境

@@ -71,8 +71,8 @@ export const QuotaPage: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-neutral-200/80 bg-card dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+      <header className="sticky top-0 z-30 flex min-h-16 items-center border-b border-neutral-200/80 bg-card dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-2.5">
           <div className="flex items-center gap-2.5">
             <ProviderLogo provider="antigravity" size="md" />
             <h2 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">

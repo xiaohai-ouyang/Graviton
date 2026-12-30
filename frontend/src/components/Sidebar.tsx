@@ -157,7 +157,7 @@ export const Sidebar: React.FC = () => {
     >
       {/* Brand Header (click to toggle sidebar) */}
       <div
-        className={`flex h-16 items-center border-b border-neutral-200/70 px-3.5 dark:border-neutral-800/80 ${
+        className={`flex h-16 shrink-0 items-center border-b border-neutral-200/80 px-3.5 dark:border-neutral-800 ${
           collapsed ? 'justify-center' : ''
         }`}
       >
