@@ -2,7 +2,10 @@ import { appservice, buildinfo, client, deepseek, envmgr, minimax, qianwen, stor
 
 export type ResolvedTheme = 'light' | 'dark';
 export type Theme = 'system' | ResolvedTheme;
-export type Palette = 'default' | 'dracula' | 'alucard';
+export type Palette =
+  | 'default' | 'dracula' | 'alucard'
+  | 'github-light' | 'github-dark' | 'github-dark-dimmed'
+  | 'light-pink' | 'dark-pink';
 
 export type AppInfo = buildinfo.AppInfo;
 export type ChangelogRelease = buildinfo.ChangelogRelease;

@@ -421,8 +421,15 @@ func (a *App) IsWidgetOpen() bool {
 }
 
 func paletteForTheme(theme, palette string) string {
-	if (theme == "dark" && palette == "dracula") || (theme == "light" && palette == "alucard") {
-		return palette
+	switch palette {
+	case "dracula", "github-dark", "github-dark-dimmed", "dark-pink":
+		if theme == "dark" {
+			return palette
+		}
+	case "alucard", "github-light", "light-pink":
+		if theme == "light" {
+			return palette
+		}
 	}
 	return "default"
 }

@@ -9,7 +9,7 @@ export function PaletteSelect() {
     <Select.Root key={resolvedTheme} value={palette} onValueChange={setPalette}>
       <Select.Trigger
         aria-label="主题"
-        className="inline-flex h-9 w-44 items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-card-foreground shadow-2xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-60 items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-card-foreground shadow-2xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Select.Value />
         <Select.Icon>
@@ -22,7 +22,7 @@ export function PaletteSelect() {
           align="end"
           sideOffset={6}
           collisionPadding={10}
-          className="z-[80] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+          className="z-[80] max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
         >
           <Select.Viewport>
             {palettes[resolvedTheme].map(({ id, label }) => (
@@ -33,7 +33,7 @@ export function PaletteSelect() {
                 className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm font-medium outline-none data-highlighted:bg-accent"
               >
                 <Select.ItemText>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 whitespace-nowrap">
                     <span
                       aria-hidden="true"
                       className="palette-sample"

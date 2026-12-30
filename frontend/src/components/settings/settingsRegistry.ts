@@ -196,7 +196,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     section: 'general',
     title: '主题',
     description: '为浅色和深色模式分别选择配色',
-    keywords: ['theme', 'palette', 'Dracula', 'Alucard', '吸血鬼', '默认', '黑白'],
+    keywords: ['theme', 'palette', 'Gravitation', 'Dracula', 'Alucard', 'GitHub', 'Dimmed', 'Pink', '粉色', '吸血鬼', '默认', '黑白'],
   },
   {
     id: 'motion',

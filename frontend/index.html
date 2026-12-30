@@ -15,7 +15,10 @@
           root.classList.toggle('dark', isDark);
           root.style.colorScheme = mode;
           var palette = localStorage.getItem('graviton_palette_' + mode);
-          if (palette === (isDark ? 'dracula' : 'alucard')) root.dataset.palette = palette;
+          var available = isDark
+            ? ['dracula', 'github-dark', 'github-dark-dimmed', 'dark-pink']
+            : ['alucard', 'github-light', 'light-pink'];
+          if (available.includes(palette)) root.dataset.palette = palette;
         } catch (e) {}
       })();
     </script>

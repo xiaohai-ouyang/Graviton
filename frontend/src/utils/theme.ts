@@ -2,12 +2,17 @@ import type { Palette, ResolvedTheme } from '../types';
 
 export const palettes: Record<ResolvedTheme, { id: Palette; label: string }[]> = {
   light: [
-    { id: 'default', label: '默认（白）' },
+    { id: 'default', label: 'Gravitation' },
     { id: 'alucard', label: 'Alucard' },
+    { id: 'github-light', label: 'GitHub Light Default' },
+    { id: 'light-pink', label: 'Light Pink' },
   ],
   dark: [
-    { id: 'default', label: '默认（黑）' },
+    { id: 'default', label: 'Gravitation' },
     { id: 'dracula', label: 'Dracula' },
+    { id: 'github-dark', label: 'GitHub Dark Default' },
+    { id: 'github-dark-dimmed', label: 'GitHub Dark Dimmed' },
+    { id: 'dark-pink', label: 'Dark Pink' },
   ],
 };
 
