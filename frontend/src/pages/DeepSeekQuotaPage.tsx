@@ -15,7 +15,11 @@ import {
 } from '../store/useSettingsModalStore';
 import { DeepSeekAccountDisplay } from '../types';
 import { aggregateDeepSeekBalances, formatCurrencyAmount } from '../utils/deepseek';
-import { adaptiveGridCols } from '../utils/layout';
+import {
+  ACCOUNT_CARD_GRID_CLASS,
+  accountCardItemClass,
+  adaptiveGridCols,
+} from '../utils/layout';
 
 export const DeepSeekQuotaPage: React.FC = () => {
   const location = useLocation();
@@ -174,13 +178,7 @@ export const DeepSeekQuotaPage: React.FC = () => {
               </div>
             )}
 
-            <div
-              className={`grid gap-4 ${adaptiveGridCols(
-                accounts.length,
-                'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
-                'grid-cols-1 md:grid-cols-2'
-              )}`}
-            >
+            <div className={ACCOUNT_CARD_GRID_CLASS}>
               <AnimatePresence initial={false}>
                 {accounts.map((account) => (
                   <motion.div
@@ -194,7 +192,7 @@ export const DeepSeekQuotaPage: React.FC = () => {
                         ? { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
                         : { duration: 0 }
                     }
-                    className="flex"
+                    className={accountCardItemClass(accounts.length)}
                   >
                     <DeepSeekAccountCard account={account} onEdit={openEditAccount} />
                   </motion.div>

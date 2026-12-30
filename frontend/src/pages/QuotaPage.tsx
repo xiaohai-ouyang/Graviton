@@ -16,7 +16,7 @@ import {
   openSettingsModal,
   resolveSafeQuotaFallback,
 } from '../store/useSettingsModalStore';
-import { adaptiveGridCols } from '../utils/layout';
+import { ACCOUNT_CARD_GRID_CLASS, accountCardItemClass } from '../utils/layout';
 import { sortAntigravityAccounts } from '../utils/quota';
 import { AccountCard } from '../components/AccountCard';
 import { AccountDetailModal } from '../components/AccountDetailModal';
@@ -197,13 +197,7 @@ export const QuotaPage: React.FC = () => {
             </div>
 
             {/* Multi-Account Quota Grid */}
-            <div
-              className={`grid gap-4 ${adaptiveGridCols(
-                sortedAccounts.length,
-                'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
-                'grid-cols-1 md:grid-cols-2'
-              )}`}
-            >
+            <div className={ACCOUNT_CARD_GRID_CLASS}>
               <AnimatePresence initial={false}>
                 {sortedAccounts.map((account) => (
                   <motion.div
@@ -217,7 +211,7 @@ export const QuotaPage: React.FC = () => {
                         ? { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
                         : { duration: 0 }
                     }
-                    className="flex"
+                    className={accountCardItemClass(sortedAccounts.length)}
                   >
                     <AccountCard
                       account={account}

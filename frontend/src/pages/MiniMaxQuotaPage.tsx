@@ -15,7 +15,7 @@ import {
   resolveSafeQuotaFallback,
 } from '../store/useSettingsModalStore';
 import { MiniMaxAccountDisplay } from '../types';
-import { adaptiveGridCols } from '../utils/layout';
+import { ACCOUNT_CARD_GRID_CLASS, accountCardItemClass } from '../utils/layout';
 
 export const MiniMaxQuotaPage: React.FC = () => {
   const location = useLocation();
@@ -114,13 +114,7 @@ export const MiniMaxQuotaPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div
-            className={`grid gap-4 ${adaptiveGridCols(
-              accounts.length,
-              'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
-              'grid-cols-1 md:grid-cols-2'
-            )}`}
-          >
+          <div className={ACCOUNT_CARD_GRID_CLASS}>
             <AnimatePresence initial={false}>
               {accounts.map((account) => (
                 <motion.div
@@ -132,7 +126,7 @@ export const MiniMaxQuotaPage: React.FC = () => {
                   transition={
                     shouldAnimate ? { duration: 0.18, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }
                   }
-                  className="flex"
+                  className={accountCardItemClass(accounts.length)}
                 >
                   <MiniMaxAccountCard account={account} onEdit={openEditAccount} />
                 </motion.div>

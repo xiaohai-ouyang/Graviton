@@ -15,3 +15,17 @@ export function adaptiveGridCols(
   if (itemCount === 2 && twoColsClass) return twoColsClass;
   return multiColsClass;
 }
+
+/**
+ * 账号/号码顶层卡片网格：始终保持与三列网格一致的单卡尺寸，
+ * 避免 1-2 张卡片被拉宽至整行。
+ */
+export const ACCOUNT_CARD_GRID_CLASS =
+  'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3';
+
+/**
+ * 单张账号卡片在中屏及以下也限制为最大 400px（与三列网格单卡宽度一致）。
+ */
+export function accountCardItemClass(itemCount: number): string {
+  return itemCount <= 1 ? 'flex w-full max-w-[400px]' : 'flex';
+}
