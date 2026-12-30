@@ -6,6 +6,7 @@ interface ResetTimeTextProps {
   resetTime?: string;
   format: ResetTimeFormat;
   nowMs: number;
+  compact?: boolean;
   absoluteStyle?: 'suffix' | 'prefix' | 'bare';
   className?: string;
 }
@@ -14,11 +15,13 @@ export const ResetTimeText: React.FC<ResetTimeTextProps> = ({
   resetTime,
   format,
   nowMs,
+  compact = false,
   absoluteStyle = 'bare',
   className,
 }) => {
   const { text, tooltip } = formatResetDisplay(resetTime, format, {
     nowMs,
+    compact,
     absoluteStyle,
   });
 
