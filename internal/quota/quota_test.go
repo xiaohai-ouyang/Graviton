@@ -84,6 +84,97 @@ func TestQuota_FetchCompleteQuota_Success(t *testing.T) {
 	require.Len(t, snap.Groups[0].Buckets, 2)
 }
 
+func TestProGeminiConsumerWindows(t *testing.T) {
+	var loads, fallback, detections atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A browser/Electron UA receives HTTP 200 but only the third-party windows.
+		assert.Equal(t, "antigravity/hub/2.43.1 (aidev_client; os_type=windows; arch=amd64; cl=1051944599)", r.UserAgent())
+		assert.Equal(t, "consumer", r.Header.Get("X-Aicode-Account-Track"))
+		if r.URL.Path == "/load" {
+			project := "aicode-consumers"
+			if loads.Add(1) > 1 {
+				project = "" // use the cached project on subsequent refreshes
+			}
+			_ = json.NewEncoder(w).Encode(LoadProjectResponse{ProjectID: project, PaidTier: &Tier{ID: "g1-pro-tier"}})
+			return
+		}
+		var payload map[string]string
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+		assert.Equal(t, "aicode-consumers", payload["project"])
+		switch r.URL.Path {
+		case "/models":
+			w.Write([]byte(`{"models":{"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.57}}}}`))
+		case "/summary":
+			w.Write([]byte(`{"groups":[{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-5h","window":"5h","remainingFraction":1}]}]}`))
+		case "/fallback":
+			if fallback.Add(1) > 1 {
+				w.WriteHeader(503)
+				return
+			}
+			w.Write([]byte(`{"groups":[{"buckets":[{"bucketId":"gemini-weekly","window":"weekly","remainingFraction":0.637,"resetTime":"2030-01-04T04:12:15Z"},{"bucketId":"gemini-5h","window":"5h","remainingFraction":0.893,"resetTime":"2030-01-01T06:22:17Z"}]},{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-5h","window":"5h","remainingFraction":1}]}]}`))
+		}
+	}))
+	defer server.Close()
+	svc := NewQuotaService(server.Client())
+	svc.HubBuild = func() (string, string) {
+		detections.Add(1)
+		return "2.43.1", "1051944599"
+	}
+	svc.LoadProjectEndpoints = []string{server.URL + "/load"}
+	svc.AvailableModelEndpoints = []string{server.URL + "/models"}
+	svc.QuotaSummaryEndpoints = []string{server.URL + "/summary", server.URL + "/fallback"}
+	snap, err := svc.FetchAccountQuota(context.Background(), "test", nil, "", true)
+	require.NoError(t, err)
+	require.Len(t, snap.Groups, 2)
+	require.Len(t, snap.Groups[0].Buckets, 2)
+	assert.Equal(t, "Gemini Models", snap.Groups[0].DisplayName)
+	assert.Equal(t, 0.637, snap.Groups[0].Buckets[0].RemainingFraction)
+	assert.Equal(t, 0.893, snap.Groups[0].Buckets[1].RemainingFraction)
+	assert.Equal(t, "2030-01-01T06:22:17Z", snap.Groups[0].Buckets[1].ResetTime)
+	snap.LastRefreshedAt = "previous"
+	retained, err := svc.FetchCompleteQuota(context.Background(), "test", &snap)
+	require.Error(t, err)
+	assert.Equal(t, snap.Groups, retained.Groups)
+	assert.Equal(t, "previous", retained.LastRefreshedAt)
+	assert.NotEmpty(t, retained.ErrorMessage)
+	assert.EqualValues(t, 2, detections.Load(), "detect once per refresh, including fallback requests")
+}
+
+func TestQuotaHubFallbackUsesCompletePair(t *testing.T) {
+	svc := NewQuotaService(nil)
+	svc.HubBuild = func() (string, string) { return "2.99.0", "" }
+	assert.Equal(t, "antigravity/hub/2.42.0 (aidev_client; os_type=windows; arch=amd64; cl=1047352452)", svc.request().userAgent)
+}
+
+func TestQuotaSummaryTrackRetry(t *testing.T) {
+	for _, reason := range []string{"SUBSCRIPTION_REQUIRED", "PERMISSION_DENIED"} {
+		t.Run(reason, func(t *testing.T) {
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if calls.Add(1) == 1 {
+					assert.Empty(t, r.Header.Get("X-Aicode-Account-Track"))
+					w.WriteHeader(403)
+					w.Write([]byte(`{"error":{"details":[{"reason":"` + reason + `"}]}}`))
+					return
+				}
+				assert.Equal(t, "consumer", r.Header.Get("X-Aicode-Account-Track"))
+				w.Write([]byte(`{"groups":[]}`))
+			}))
+			defer server.Close()
+			svc := NewQuotaService(server.Client())
+			svc.QuotaSummaryEndpoints = []string{server.URL}
+			_, err := svc.FetchQuotaSummary(context.Background(), "test", "project")
+			if reason == "SUBSCRIPTION_REQUIRED" {
+				require.NoError(t, err)
+				assert.EqualValues(t, 2, calls.Load())
+			} else {
+				require.ErrorIs(t, err, ErrForbidden)
+				assert.EqualValues(t, 1, calls.Load())
+			}
+		})
+	}
+}
+
 func TestProGeminiModelFallback(t *testing.T) {
 	for _, tc := range []struct {
 		name, quota string
