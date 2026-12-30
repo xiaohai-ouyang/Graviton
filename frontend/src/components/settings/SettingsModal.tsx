@@ -33,8 +33,10 @@ import { useAccountStore } from '../../store/useAccountStore';
 import { useAppInfoStore } from '../../store/useAppInfoStore';
 import { useDeepSeekStore } from '../../store/useDeepSeekStore';
 import { useEnvStore } from '../../store/useEnvStore';
+import { useMiniMaxStore } from '../../store/useMiniMaxStore';
 import { useMotionStore } from '../../store/useMotionStore';
 import { useQianwenStore } from '../../store/useQianwenStore';
+import { useTelecomStore } from '../../store/useTelecomStore';
 import {
   extractSettingsSlug,
   getBackgroundLocation,
@@ -44,7 +46,6 @@ import {
   resolveSettingsSection,
   SettingsRouteState,
   SettingsSectionId,
-  useSettingsModalStore,
 } from '../../store/useSettingsModalStore';
 import { useUpdateStore } from '../../store/useUpdateStore';
 import { AIConfig, ShellAvailability } from '../../types';
@@ -53,12 +54,15 @@ import { normalizeDefaultShell, SHELL_META, SHELL_ORDER } from '../../utils/shel
 import { ChangeItemRow, CHANNEL_META } from '../ChangelogModal';
 import { MotionToggle } from '../MotionToggle';
 import { ProvidersSettingsSection } from './ProvidersSettingsSection';
+import { QuotaRefreshSection } from './QuotaRefreshSection';
+import { TelecomSettingsSection } from './TelecomSettingsSection';
 import { ResetTimeModeToggle } from '../ResetTimeModeToggle';
+import { isEmptyTrafficPath, resolveSafeTrafficFallback } from '../../utils/telecom';
 import { ThemeToggle } from '../ThemeToggle';
 import {
   searchSettingsEntries,
+  SETTINGS_GROUPED_SECTIONS,
   SETTINGS_SECTION_MAP,
-  SETTINGS_SECTIONS,
   SettingsSearchEntry,
 } from './settingsRegistry';
 
@@ -89,7 +93,6 @@ export const SettingsModal: React.FC = () => {
 
   const { appInfo, changelog, loadAppInfo, openChangelog } = useAppInfoStore();
   const shouldAnimate = useMotionStore((s) => s.shouldAnimate);
-  const setLastSection = useSettingsModalStore((s) => s.setLastSection);
   const {
     state: updateState,
     checking: updateChecking,
@@ -142,13 +145,6 @@ export const SettingsModal: React.FC = () => {
       state: location.state,
     });
   }, [isOpen, isCanonical, activeSection, location.hash, location.state, navigate]);
-
-  // Remember last canonical section
-  useEffect(() => {
-    if (isOpen && isCanonical) {
-      setLastSection(activeSection);
-    }
-  }, [isOpen, isCanonical, activeSection, setLastSection]);
 
   // Load settings data when modal opens
   useEffect(() => {
@@ -261,6 +257,8 @@ export const SettingsModal: React.FC = () => {
     const agState = useAccountStore.getState();
     const qwState = useQianwenStore.getState();
     const dsState = useDeepSeekStore.getState();
+    const mmState = useMiniMaxStore.getState();
+    const telState = useTelecomStore.getState();
     // Background quota page may have been emptied while settings was open
     if (
       isEmptyQuotaPath(
@@ -270,19 +268,26 @@ export const SettingsModal: React.FC = () => {
         qwState.accounts.length,
         qwState.hasLoaded,
         dsState.accounts.length,
-        dsState.hasLoaded
+        dsState.hasLoaded,
+        mmState.accounts.length,
+        mmState.hasLoaded
       )
     ) {
       navigate(
         resolveSafeQuotaFallback(
           agState.accounts.length,
           qwState.accounts.length,
-          dsState.accounts.length
+          dsState.accounts.length,
+          mmState.accounts.length
         ),
         {
           replace: true,
         }
       );
+      return;
+    }
+    if (isEmptyTrafficPath(bg.pathname, telState.accounts, telState.hasLoaded)) {
+      navigate(resolveSafeTrafficFallback(telState.accounts), { replace: true });
       return;
     }
     const routeState = location.state as SettingsRouteState | null | undefined;
@@ -352,6 +357,19 @@ export const SettingsModal: React.FC = () => {
   const isSearching = searchQuery.trim().length > 0;
   const entryHighlightClass = (id: string) =>
     highlightedEntryId === id ? 'settings-entry-highlight' : '';
+
+  const updateDotClass =
+    updateState?.status === 'installed'
+      ? 'bg-emerald-500'
+      : updateState?.status === 'waiting_idle'
+        ? 'bg-amber-500'
+        : updateState?.status === 'ready' || updateState?.status === 'installing'
+          ? 'bg-sky-500'
+          : updateState?.status === 'downloading' || updateState?.status === 'verifying'
+            ? 'bg-sky-500 animate-pulse'
+            : updateState?.status === 'error'
+              ? 'bg-rose-500'
+              : null;
 
   const updateStatusMeta: Record<string, { label: string; badgeClass: string }> = {
     idle: {
@@ -506,36 +524,65 @@ export const SettingsModal: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5">
+                    <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
                       {!isSearching ? (
-                        <nav aria-label="设置分组" className="space-y-1">
-                          {SETTINGS_SECTIONS.map((item) => {
-                            const Icon = item.icon;
-                            const isActive = activeSection === item.id;
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => handleSelectSection(item.id)}
-                                aria-current={isActive ? 'page' : undefined}
-                                className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
-                                  isActive
-                                    ? 'text-neutral-900 dark:text-neutral-50'
-                                    : 'text-neutral-600 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100'
-                                }`}
+                        <nav aria-label="设置分组" className="space-y-4">
+                          {SETTINGS_GROUPED_SECTIONS.map(({ group, sections }) => (
+                            <div
+                              key={group.id}
+                              role="group"
+                              aria-labelledby={`settings-group-${group.id}`}
+                            >
+                              <div
+                                id={`settings-group-${group.id}`}
+                                className="mb-1 px-3 text-[11px] font-medium text-neutral-400 select-none dark:text-neutral-500"
                               >
-                                {isActive && (
-                                  <motion.span
-                                    layoutId={shouldAnimate ? 'settings-nav-pill' : undefined}
-                                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                                    className="absolute inset-0 rounded-xl border border-settings-border bg-card shadow-2xs dark:bg-neutral-800/90"
-                                  />
-                                )}
-                                <Icon className="relative z-10 h-4 w-4 shrink-0" />
-                                <span className="relative z-10 truncate">{item.label}</span>
-                              </button>
-                            );
-                          })}
+                                {group.label}
+                              </div>
+                              <div className="space-y-0.5">
+                                {sections.map((item) => {
+                                  const Icon = item.icon;
+                                  const isActive = activeSection === item.id;
+                                  const showUpdateDot =
+                                    item.id === 'updates' && updateDotClass !== null;
+                                  return (
+                                    <button
+                                      key={item.id}
+                                      type="button"
+                                      onClick={() => handleSelectSection(item.id)}
+                                      aria-current={isActive ? 'page' : undefined}
+                                      className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
+                                        isActive
+                                          ? 'text-neutral-900 dark:text-neutral-50'
+                                          : 'text-neutral-600 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100'
+                                      }`}
+                                    >
+                                      {isActive && (
+                                        <motion.span
+                                          layoutId={shouldAnimate ? 'settings-nav-pill' : undefined}
+                                          transition={{
+                                            duration: 0.16,
+                                            ease: [0.22, 1, 0.36, 1],
+                                          }}
+                                          className="absolute inset-0 rounded-xl border border-settings-border bg-card shadow-2xs dark:bg-neutral-800/90"
+                                        />
+                                      )}
+                                      <Icon className="relative z-10 h-4 w-4 shrink-0" />
+                                      <span className="relative z-10 min-w-0 flex-1 truncate">
+                                        {item.label}
+                                      </span>
+                                      {showUpdateDot && (
+                                        <span
+                                          aria-hidden="true"
+                                          className={`relative z-10 h-1.5 w-1.5 shrink-0 rounded-full ${updateDotClass}`}
+                                        />
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
                         </nav>
                       ) : searchResults.length > 0 ? (
                         <div role="listbox" aria-label="设置搜索结果" className="space-y-1">
@@ -633,6 +680,13 @@ export const SettingsModal: React.FC = () => {
                         />
                       )}
 
+                      {activeSection === 'telecom' && (
+                        <TelecomSettingsSection
+                          entryHighlightClass={entryHighlightClass}
+                          onNavigateToTraffic={(path) => navigate(path, { replace: true })}
+                        />
+                      )}
+
                       {activeSection === 'general' && (
                         <>
                           <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
@@ -685,6 +739,8 @@ export const SettingsModal: React.FC = () => {
                               </div>
                             </div>
                           </section>
+
+                          <QuotaRefreshSection highlight={entryHighlightClass('quota-refresh')} />
 
                           <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
                             <div
@@ -1037,13 +1093,12 @@ export const SettingsModal: React.FC = () => {
                         </section>
                       )}
 
-                      {activeSection === 'about' && (
-                        <>
-                          <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
-                            <div
-                              data-settings-entry-id="app-update"
-                              className={`-m-2 p-2 transition-colors ${entryHighlightClass('app-update')}`}
-                            >
+                      {activeSection === 'updates' && (
+                        <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
+                          <div
+                            data-settings-entry-id="app-update"
+                            className={`-m-2 p-2 transition-colors ${entryHighlightClass('app-update')}`}
+                          >
                               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 pb-3.5 dark:border-neutral-800">
                                 <div className="flex items-center gap-2.5">
                                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200">
@@ -1298,10 +1353,13 @@ export const SettingsModal: React.FC = () => {
                                     保存
                                   </button>
                                 </div>
-                              </div>
                             </div>
-                          </section>
+                          </div>
+                        </section>
+                      )}
 
+                      {activeSection === 'about' && (
+                        <>
                           <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
                             <div
                               data-settings-entry-id="data-security"

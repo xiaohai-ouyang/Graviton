@@ -11,10 +11,12 @@ import {
   Clock,
   KeyRound,
   Loader2,
+  MessageSquareCode,
   RefreshCw,
   Zap,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { CarrierLogo } from '../CarrierLogo';
 import { ProviderLogo } from '../ProviderLogo';
 import { ResetTimeText } from '../ResetTimeText';
 import { ThinQuotaBar } from './ThinQuotaBar';
@@ -25,8 +27,21 @@ import { useMotionStore } from '../../store/useMotionStore';
 import { useOverviewPrefsStore } from '../../store/useOverviewPrefsStore';
 import { useQianwenStore } from '../../store/useQianwenStore';
 import { useResetTimeStore } from '../../store/useResetTimeStore';
+import { useTelecomStore } from '../../store/useTelecomStore';
 import { openSettingsModal } from '../../store/useSettingsModalStore';
-import { AccountDisplay, QianwenAccountDisplay, QuotaBucket } from '../../types';
+import { AccountDisplay, QianwenAccountDisplay, QuotaBucket, TelecomCarrierId } from '../../types';
+import {
+  CARRIER_META,
+  formatCNY,
+  formatDataAmount,
+  formatPhoneDisplay,
+  formatVoiceMinutes,
+  getDataRemainingPercent,
+  getDataUsedPercent,
+  getTelecomBadgeClass,
+  getTelecomDataColorClass,
+  getTelecomStatusBadge,
+} from '../../utils/telecom';
 import {
   aggregateDeepSeekBalances,
   formatCurrencyAmount,
@@ -147,7 +162,7 @@ export const BestAntigravitySwitchBar: React.FC<BestAntigravitySwitchBarProps> =
           type="button"
           onClick={() => void switchAccount(candidate.account.id)}
           disabled={anySwitching}
-          title={`一键切换到 ${maskAccount ? maskAccountIdentity(candidate.account.email) : candidate.account.email} (${candidateTier})`}
+          title={`切换到 ${maskAccount ? maskAccountIdentity(candidate.account.email) : candidate.account.email} (${candidateTier})。将重启 Antigravity，必要时强制退出，请先保存工作`}
           className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-neutral-900 px-2.5 py-1 text-[11px] font-medium text-white shadow-2xs transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
         >
           {candidateSwitching ? (
@@ -427,7 +442,7 @@ export const AntigravityProviderCard: React.FC<ProviderBentoCardProps> = ({
                       type="button"
                       onClick={() => void switchAccount(acc.id)}
                       disabled={anySwitching || isRefreshing}
-                      title="切换到此账号"
+                      title="切换会重启 Antigravity，必要时强制退出，请先保存工作"
                       className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-card px-1.5 py-0.5 text-[10px] font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-45 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700"
                     >
                       {isSwitching ? (
@@ -1400,6 +1415,245 @@ export const DeepSeekProviderCard: React.FC<ProviderBentoCardProps> = ({
           );
         })}
       </div>
+    </section>
+  );
+};
+
+interface TelecomCarrierCardProps {
+  carrier: TelecomCarrierId;
+  nowMs: number;
+  singleProviderLayout?: boolean;
+}
+
+export const TelecomCarrierCard: React.FC<TelecomCarrierCardProps> = ({
+  carrier,
+  nowMs,
+  singleProviderLayout = false,
+}) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [expanded, setExpanded] = useState(false);
+  const {
+    accounts: allAccounts,
+    refreshingAll,
+    refreshingCarrier,
+    refreshingIds,
+    maskPhone,
+    refreshAccount,
+    refreshAllAccounts,
+  } = useTelecomStore();
+  const maskAccount = useOverviewPrefsStore((s) => s.maskAccount);
+  const quotaDisplayMode = useOverviewPrefsStore((s) => s.quotaDisplayMode);
+
+  const meta = CARRIER_META[carrier];
+  const accounts = useMemo(
+    () => allAccounts.filter((a) => a.carrier === carrier),
+    [allAccounts, carrier]
+  );
+
+  if (accounts.length === 0) return null;
+
+  const isCarrierRefreshing = refreshingAll && (!refreshingCarrier || refreshingCarrier === carrier);
+  const shouldMask = maskAccount || maskPhone;
+  const visibleAccounts = expanded ? accounts : accounts.slice(0, DEFAULT_VISIBLE_ACCOUNTS);
+  const hiddenCount = Math.max(0, accounts.length - DEFAULT_VISIBLE_ACCOUNTS);
+
+  return (
+    <section className="break-inside-avoid rounded-2xl border border-neutral-200/85 bg-card p-4 shadow-xs transition-colors dark:border-neutral-800/90 dark:bg-neutral-900/90">
+      {/* Header */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => navigate(meta.route)}
+          className="group inline-flex min-w-0 items-center gap-2 text-left"
+        >
+          <CarrierLogo carrier={carrier} size="sm" />
+          <span className="truncate text-sm font-semibold tracking-tight text-neutral-900 group-hover:underline dark:text-neutral-100">
+            {meta.name}
+          </span>
+          <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+            {accounts.length}
+          </span>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void refreshAllAccounts(carrier)}
+            disabled={isCarrierRefreshing}
+            title={`刷新全部${meta.name}号码`}
+            aria-label={`刷新全部${meta.name}号码`}
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-800 disabled:opacity-40 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+          >
+            <RefreshCw className={`h-3 w-3 ${isCarrierRefreshing ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(meta.route)}
+            title={`查看${meta.name}流量详情`}
+            className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+          >
+            <span>详情</span>
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      </div>
+
+      {/* Phone Sub-Cards */}
+      <div
+        className={
+          singleProviderLayout && visibleAccounts.length > 1
+            ? 'grid grid-cols-1 gap-2.5 lg:grid-cols-2'
+            : 'space-y-2.5'
+        }
+      >
+        {visibleAccounts.map((acc) => {
+          const isRefreshing = Boolean(refreshingIds[acc.id]);
+          const usage = acc.usage;
+          const status = getTelecomStatusBadge(usage);
+          const phoneText = formatPhoneDisplay(acc, shouldMask);
+          const rawName = acc.name || phoneText;
+          const displayName = maskAccount ? maskAccountIdentity(rawName) : rawName;
+          const remainingPct = getDataRemainingPercent(usage);
+          const usedPct = getDataUsedPercent(usage);
+          const barPct =
+            quotaDisplayMode === 'used'
+              ? usedPct ?? (remainingPct !== null ? 100 - remainingPct : null)
+              : remainingPct;
+
+          return (
+            <div
+              key={acc.id}
+              className="flex flex-col rounded-xl border border-neutral-200/75 bg-neutral-50/45 p-3 transition-colors hover:border-neutral-300/90 dark:border-neutral-800/80 dark:bg-neutral-950/45 dark:hover:border-neutral-700/80"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                    {displayName}
+                  </span>
+                  <span className="hidden shrink-0 font-mono text-[10px] text-neutral-400 sm:inline dark:text-neutral-500">
+                    {phoneText}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${getTelecomBadgeClass(
+                      status.tone
+                    )}`}
+                  >
+                    {status.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void refreshAccount(acc.id)}
+                    disabled={isRefreshing}
+                    title="刷新号码流量"
+                    aria-label={`刷新 ${displayName} 流量`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200/70 hover:text-neutral-800 disabled:opacity-40 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+              </div>
+
+              {usage?.authInvalid && (
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-rose-200/90 bg-rose-50/80 px-2.5 py-2 text-[11px] text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                    <MessageSquareCode className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">会话已过期，需重新验证</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openSettingsModal(navigate, location, 'telecom', undefined, {
+                        carrier,
+                        action: 'reauth',
+                        accountId: acc.id,
+                      })
+                    }
+                    className="shrink-0 rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-rose-700"
+                  >
+                    重新验证
+                  </button>
+                </div>
+              )}
+
+              <div className={`mt-2.5 space-y-2 ${usage?.authInvalid ? 'opacity-65' : ''}`}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {quotaDisplayMode === 'used' && usage?.dataUsedGiB !== undefined
+                      ? '已用流量'
+                      : '剩余流量'}
+                  </span>
+                  <span
+                    className={`font-mono text-sm font-bold tabular-nums ${getTelecomDataColorClass(
+                      remainingPct
+                    )}`}
+                  >
+                    {quotaDisplayMode === 'used' && usage?.dataUsedGiB !== undefined
+                      ? formatDataAmount(usage.dataUsedGiB)
+                      : formatDataAmount(usage?.dataRemainingGiB)}
+                    {usage?.dataTotalGiB !== undefined && usage?.dataTotalGiB !== null && (
+                      <span className="ml-1 text-[10px] font-normal text-neutral-400 dark:text-neutral-500">
+                        / {formatDataAmount(usage.dataTotalGiB)}
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                {barPct !== null && remainingPct !== null && (
+                  <ThinQuotaBar barPct={barPct} remainingPct={remainingPct} />
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-neutral-500 dark:text-neutral-400">
+                  <span className="font-mono tabular-nums">
+                    语音 {formatVoiceMinutes(usage?.voiceRemaining)}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    余额 {formatCNY(usage?.balanceCNY)}
+                  </span>
+                </div>
+              </div>
+
+              {usage?.errorMessage && !usage?.authInvalid && (
+                <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50/80 px-2.5 py-1.5 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
+                  <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                  <span className="line-clamp-2 break-all leading-snug">{usage.errorMessage}</span>
+                </div>
+              )}
+
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-neutral-200/60 pt-2 text-[10px] text-neutral-400 dark:border-neutral-800/70 dark:text-neutral-500">
+                <span className="truncate">{usage?.packageName || meta.name}</span>
+                <span className="inline-flex shrink-0 items-center gap-1">
+                  <Clock className="h-2.5 w-2.5" />
+                  {formatRelativeTime(usage?.lastRefreshedAt, nowMs)}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-lg border border-neutral-200/80 bg-neutral-50/70 py-1.5 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950/60 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+        >
+          {expanded ? (
+            <>
+              <ChevronUp className="h-3.5 w-3.5" />
+              <span>收起</span>
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" />
+              <span>展开其余 {hiddenCount} 个号码</span>
+            </>
+          )}
+        </button>
+      )}
     </section>
   );
 };

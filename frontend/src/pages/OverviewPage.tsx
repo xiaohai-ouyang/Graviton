@@ -8,6 +8,7 @@ import {
   Link2,
   PictureInPicture2,
   RefreshCw,
+  Signal,
   Table2,
   UserPlus,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   DeepSeekProviderCard,
   MiniMaxProviderCard,
   QianwenProviderCard,
+  TelecomCarrierCard,
 } from '../components/overview/ProviderBentoCards';
 import { OverviewTableView } from '../components/overview/OverviewTableView';
 import { useNowTick } from '../hooks/useNowTick';
@@ -34,8 +36,10 @@ import {
   useOverviewPrefsStore,
 } from '../store/useOverviewPrefsStore';
 import { useQianwenStore } from '../store/useQianwenStore';
+import { useTelecomStore } from '../store/useTelecomStore';
 import { openSettingsModal } from '../store/useSettingsModalStore';
 import { QuotaDisplayMode } from '../utils/quota';
+import { CARRIER_ORDER } from '../utils/telecom';
 
 const VIEW_MODES: IconSegmentedOption<OverviewViewMode>[] = [
   { value: 'card', label: '卡片视图', tooltip: '卡片视图', icon: LayoutGrid },
@@ -84,6 +88,13 @@ export const OverviewPage: React.FC = () => {
   } = useMiniMaxStore();
 
   const {
+    accounts: telecomAccounts,
+    hasLoaded: telecomHasLoaded,
+    refreshingAll: telecomRefreshingAll,
+    refreshAllAccounts: refreshAllTelecom,
+  } = useTelecomStore();
+
+  const {
     viewMode,
     quotaDisplayMode,
     maskAccount,
@@ -92,17 +103,32 @@ export const OverviewPage: React.FC = () => {
     toggleMaskAccount,
   } = useOverviewPrefsStore();
 
-  const anyRefreshingAll = agRefreshingAll || qwRefreshingAll || dsRefreshingAll || mmRefreshingAll;
+  const anyRefreshingAll =
+    agRefreshingAll ||
+    qwRefreshingAll ||
+    dsRefreshingAll ||
+    mmRefreshingAll ||
+    telecomRefreshingAll;
   const totalCount =
-    agAccounts.length + qwAccounts.length + dsAccounts.length + mmAccounts.length;
+    agAccounts.length +
+    qwAccounts.length +
+    dsAccounts.length +
+    mmAccounts.length +
+    telecomAccounts.length;
   const isLoading =
-    (!agHasLoaded || !qwHasLoaded || !dsHasLoaded || !mmHasLoaded) && totalCount === 0;
+    (!agHasLoaded || !qwHasLoaded || !dsHasLoaded || !mmHasLoaded || !telecomHasLoaded) &&
+    totalCount === 0;
 
-  const connectedProviders: ('antigravity' | 'qianwen' | 'deepseek' | 'minimax')[] = [];
-  if (agAccounts.length > 0) connectedProviders.push('antigravity');
-  if (qwAccounts.length > 0) connectedProviders.push('qianwen');
-  if (dsAccounts.length > 0) connectedProviders.push('deepseek');
-  if (mmAccounts.length > 0) connectedProviders.push('minimax');
+  const connectedCarriers = CARRIER_ORDER.filter((cid) =>
+    telecomAccounts.some((a) => a.carrier === cid)
+  );
+
+  const connectedSectionCount =
+    (agAccounts.length > 0 ? 1 : 0) +
+    (qwAccounts.length > 0 ? 1 : 0) +
+    (dsAccounts.length > 0 ? 1 : 0) +
+    (mmAccounts.length > 0 ? 1 : 0) +
+    connectedCarriers.length;
 
   const handleRefreshAllProviders = async () => {
     const tasks: Promise<unknown>[] = [];
@@ -118,14 +144,17 @@ export const OverviewPage: React.FC = () => {
     if (mmAccounts.length > 0 && !mmRefreshingAll) {
       tasks.push(refreshAllMm());
     }
+    if (telecomAccounts.length > 0 && !telecomRefreshingAll) {
+      tasks.push(refreshAllTelecom(''));
+    }
     await Promise.all(tasks);
   };
 
   // Adaptive masonry container: avoid leaving blank columns when 1 or 2 providers are connected
   const masonryContainerClass =
-    connectedProviders.length === 1
+    connectedSectionCount === 1
       ? 'space-y-4'
-      : connectedProviders.length === 2
+      : connectedSectionCount === 2
         ? 'columns-1 gap-4 space-y-4 lg:columns-2'
         : 'columns-1 gap-4 space-y-4 md:columns-2 xl:columns-3';
 
@@ -351,6 +380,28 @@ export const OverviewPage: React.FC = () => {
                   前往设置添加
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => openSettingsModal(navigate, location, 'telecom')}
+                className="group flex flex-col justify-between gap-3 rounded-xl border border-neutral-200/90 bg-card p-4 shadow-2xs transition-all hover:border-red-300 hover:shadow-xs dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-red-800"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Signal className="h-6 w-6 text-red-600 dark:text-red-400" />
+                  <div>
+                    <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                      连接运营商
+                    </div>
+                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                      广电、电信、联通、移动套餐余量与话费
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 group-hover:text-red-700 dark:text-red-400 dark:group-hover:text-red-300">
+                  <Link2 className="h-3.5 w-3.5" />
+                  前往设置添加
+                </span>
+              </button>
             </div>
           </div>
         ) : viewMode === 'table' ? (
@@ -360,27 +411,35 @@ export const OverviewPage: React.FC = () => {
             {agAccounts.length > 0 && (
               <AntigravityProviderCard
                 nowMs={nowMs}
-                singleProviderLayout={connectedProviders.length === 1}
+                singleProviderLayout={connectedSectionCount === 1}
               />
             )}
             {qwAccounts.length > 0 && (
               <QianwenProviderCard
                 nowMs={nowMs}
-                singleProviderLayout={connectedProviders.length === 1}
+                singleProviderLayout={connectedSectionCount === 1}
               />
             )}
             {dsAccounts.length > 0 && (
               <DeepSeekProviderCard
                 nowMs={nowMs}
-                singleProviderLayout={connectedProviders.length === 1}
+                singleProviderLayout={connectedSectionCount === 1}
               />
             )}
             {mmAccounts.length > 0 && (
               <MiniMaxProviderCard
                 nowMs={nowMs}
-                singleProviderLayout={connectedProviders.length === 1}
+                singleProviderLayout={connectedSectionCount === 1}
               />
             )}
+            {connectedCarriers.map((cid) => (
+              <TelecomCarrierCard
+                key={`bento-carrier-${cid}`}
+                carrier={cid}
+                nowMs={nowMs}
+                singleProviderLayout={connectedSectionCount === 1}
+              />
+            ))}
           </div>
         )}
       </main>

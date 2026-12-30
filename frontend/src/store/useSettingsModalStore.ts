@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 
-export type SettingsSectionId = 'providers' | 'general' | 'environment' | 'ai' | 'about';
+export type SettingsSectionId =
+  | 'general'
+  | 'environment'
+  | 'ai'
+  | 'providers'
+  | 'telecom'
+  | 'updates'
+  | 'about';
 
 export interface BackgroundLocationSnapshot {
   pathname: string;
@@ -17,10 +24,12 @@ export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = 'general';
 export const DEFAULT_BACKGROUND_PATH = '/overview';
 
 const CANONICAL_SECTIONS: ReadonlySet<SettingsSectionId> = new Set([
-  'providers',
   'general',
   'environment',
   'ai',
+  'providers',
+  'telecom',
+  'updates',
   'about',
 ]);
 
@@ -32,6 +41,15 @@ export const SETTINGS_SECTION_ALIASES: Record<string, SettingsSectionId> = {
   qianwen: 'providers',
   deepseek: 'providers',
   minimax: 'providers',
+  traffic: 'telecom',
+  carrier: 'telecom',
+  carriers: 'telecom',
+  broadnet: 'telecom',
+  cbn: 'telecom',
+  unicom: 'telecom',
+  mobile: 'telecom',
+  phone: 'telecom',
+  sim: 'telecom',
   appearance: 'general',
   widget: 'general',
   client: 'environment',
@@ -39,8 +57,8 @@ export const SETTINGS_SECTION_ALIASES: Record<string, SettingsSectionId> = {
   runtime: 'environment',
   security: 'about',
   changelog: 'about',
-  update: 'about',
-  updates: 'about',
+  update: 'updates',
+  upgrade: 'updates',
 };
 
 export function isSettingsPath(pathname: string): boolean {
@@ -109,23 +127,37 @@ export interface ProviderSettingsIntent {
   minimaxAccountId?: string;
 }
 
+export interface TelecomSettingsIntent {
+  carrier: 'broadnet' | 'telecom' | 'unicom' | 'mobile';
+  action: 'add' | 'reauth' | 'rename';
+  accountId?: string;
+}
+
 interface SettingsModalState {
-  lastSection: SettingsSectionId;
-  setLastSection: (section: SettingsSectionId) => void;
   pendingProviderIntent: ProviderSettingsIntent | null;
   setPendingProviderIntent: (intent: ProviderSettingsIntent | null) => void;
   consumePendingProviderIntent: () => ProviderSettingsIntent | null;
+  pendingTelecomIntent: TelecomSettingsIntent | null;
+  setPendingTelecomIntent: (intent: TelecomSettingsIntent | null) => void;
+  consumePendingTelecomIntent: () => TelecomSettingsIntent | null;
 }
 
 export const useSettingsModalStore = create<SettingsModalState>((set, get) => ({
-  lastSection: DEFAULT_SETTINGS_SECTION,
-  setLastSection: (section) => set({ lastSection: section }),
   pendingProviderIntent: null,
   setPendingProviderIntent: (intent) => set({ pendingProviderIntent: intent }),
   consumePendingProviderIntent: () => {
     const intent = get().pendingProviderIntent;
     if (intent) {
       set({ pendingProviderIntent: null });
+    }
+    return intent;
+  },
+  pendingTelecomIntent: null,
+  setPendingTelecomIntent: (intent) => set({ pendingTelecomIntent: intent }),
+  consumePendingTelecomIntent: () => {
+    const intent = get().pendingTelecomIntent;
+    if (intent) {
+      set({ pendingTelecomIntent: null });
     }
     return intent;
   },
@@ -143,15 +175,19 @@ interface SettingsLocationLike {
   state: unknown;
 }
 
-/** Opens (or switches within) the settings modal, optionally queuing a provider form intent. */
+/** Opens (or switches within) the settings modal, optionally queuing a provider or telecom form intent. */
 export function openSettingsModal(
   navigate: SettingsNavigate,
   location: SettingsLocationLike,
   section: SettingsSectionId,
-  providerIntent?: ProviderSettingsIntent
+  providerIntent?: ProviderSettingsIntent,
+  telecomIntent?: TelecomSettingsIntent
 ): void {
   if (providerIntent) {
     useSettingsModalStore.getState().setPendingProviderIntent(providerIntent);
+  }
+  if (telecomIntent) {
+    useSettingsModalStore.getState().setPendingTelecomIntent(telecomIntent);
   }
   if (isSettingsPath(location.pathname)) {
     navigate(`/settings/${section}`, { replace: true, state: location.state });

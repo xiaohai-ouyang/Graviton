@@ -1,9 +1,25 @@
 import type React from 'react';
-import { Shield, SlidersHorizontal, Sparkles, Terminal, Users } from 'lucide-react';
+import {
+  Download,
+  Shield,
+  Signal,
+  SlidersHorizontal,
+  Sparkles,
+  Terminal,
+  Users,
+} from 'lucide-react';
 import { SettingsSectionId } from '../../store/useSettingsModalStore';
+
+export type SettingsGroupId = 'general' | 'account' | 'system';
+
+export interface SettingsGroupMeta {
+  id: SettingsGroupId;
+  label: string;
+}
 
 export interface SettingsSectionMeta {
   id: SettingsSectionId;
+  group: SettingsGroupId;
   label: string;
   title: string;
   subtitle: string;
@@ -18,23 +34,30 @@ export interface SettingsSearchEntry {
   keywords: string[];
 }
 
+export const SETTINGS_GROUPS: SettingsGroupMeta[] = [
+  { id: 'general', label: '常规' },
+  { id: 'account', label: '账户' },
+  { id: 'system', label: '系统' },
+];
+
+export const SETTINGS_GROUP_MAP: Record<SettingsGroupId, SettingsGroupMeta> = {
+  general: SETTINGS_GROUPS.find((g) => g.id === 'general')!,
+  account: SETTINGS_GROUPS.find((g) => g.id === 'account')!,
+  system: SETTINGS_GROUPS.find((g) => g.id === 'system')!,
+};
+
 export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   {
-    id: 'providers',
-    label: '供应商与账号',
-    title: '供应商与账号',
-    subtitle: '连接或管理 Antigravity、千问、DeepSeek 与 MiniMax 账号，连接后自动出现在左侧「额度」菜单中',
-    icon: Users,
-  },
-  {
     id: 'general',
-    label: '常规与外观',
-    title: '常规与外观',
+    group: 'general',
+    label: '外观与偏好',
+    title: '外观与偏好',
     subtitle: '界面主题、过渡动效、时间格式与桌面悬浮窗',
     icon: SlidersHorizontal,
   },
   {
     id: 'environment',
+    group: 'general',
     label: '客户端与 Shell',
     title: '客户端与 Shell',
     subtitle: 'Antigravity 客户端路径、默认执行 Shell 与 Git Bash 配置',
@@ -42,25 +65,58 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   },
   {
     id: 'ai',
+    group: 'general',
     label: 'AI 助手',
     title: 'AI 助手',
     subtitle: '配置 OpenAI 兼容接口，导入项目时自动优化指令与中文命名',
     icon: Sparkles,
   },
   {
+    id: 'providers',
+    group: 'account',
+    label: 'AI 供应商',
+    title: 'AI 供应商',
+    subtitle: '连接或管理 Antigravity、千问、DeepSeek 与 MiniMax 账号，连接后自动出现在左侧「额度」菜单中',
+    icon: Users,
+  },
+  {
+    id: 'telecom',
+    group: 'account',
+    label: '运营商流量',
+    title: '运营商流量',
+    subtitle: '管理中国广电、中国电信、中国联通与中国移动号码，连接后自动出现在左侧「流量」菜单中',
+    icon: Signal,
+  },
+  {
+    id: 'updates',
+    group: 'system',
+    label: '应用更新',
+    title: '应用更新',
+    subtitle: '检查新版本、自动后台下载与 GitHub 加速镜像配置',
+    icon: Download,
+  },
+  {
     id: 'about',
+    group: 'system',
     label: '安全与关于',
     title: '安全与关于',
-    subtitle: '应用更新、本地数据安全说明、构建版本信息与更新日志',
+    subtitle: '本地数据安全说明、构建版本信息与更新日志',
     icon: Shield,
   },
 ];
 
+export const SETTINGS_GROUPED_SECTIONS = SETTINGS_GROUPS.map((group) => ({
+  group,
+  sections: SETTINGS_SECTIONS.filter((section) => section.group === group.id),
+}));
+
 export const SETTINGS_SECTION_MAP: Record<SettingsSectionId, SettingsSectionMeta> = {
-  providers: SETTINGS_SECTIONS.find((s) => s.id === 'providers')!,
   general: SETTINGS_SECTIONS.find((s) => s.id === 'general')!,
   environment: SETTINGS_SECTIONS.find((s) => s.id === 'environment')!,
   ai: SETTINGS_SECTIONS.find((s) => s.id === 'ai')!,
+  providers: SETTINGS_SECTIONS.find((s) => s.id === 'providers')!,
+  telecom: SETTINGS_SECTIONS.find((s) => s.id === 'telecom')!,
+  updates: SETTINGS_SECTIONS.find((s) => s.id === 'updates')!,
   about: SETTINGS_SECTIONS.find((s) => s.id === 'about')!,
 };
 
@@ -92,6 +148,41 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     title: 'MiniMax M Plan 额度',
     description: '添加或管理 MiniMax M Plan API Key，查询主模型 5 小时窗口与本周额度',
     keywords: ['minimax', 'm plan', 'mplan', 'token plan', '订阅', '额度', 'api key', 'apikey', '5 小时', '周额度', 'region', '区域', '供应商', '账号'],
+  },
+  {
+    id: 'carrier-broadnet',
+    section: 'telecom',
+    title: '中国广电号码查询',
+    description: '通过手机号短信验证码登录中国广电，查询通用流量、语音、话费余额、本月账单与套餐包明细',
+    keywords: ['broadnet', 'cbn', '10099', '广电', '中国广电', '流量', '话费', '语音', '账单', '套餐', '手机号', '短信', '验证码', '运营商'],
+  },
+  {
+    id: 'carrier-telecom',
+    section: 'telecom',
+    title: '中国电信号码查询',
+    description: '使用短信验证码、服务密码或登录 Token 查询中国电信套餐余量、语音与话费',
+    keywords: ['telecom', 'ctcc', '10000', '电信', '中国电信', '天翼', '流量', '话费', '手机号', '短信', '验证码', '运营商'],
+  },
+  {
+    id: 'carrier-unicom',
+    section: 'telecom',
+    title: '中国联通号码查询',
+    description: '通过短信验证码或网上营业厅 Cookie 查询中国联通套餐余量、语音与话费',
+    keywords: ['unicom', 'cucc', '10010', '联通', '中国联通', '流量', '话费', '手机号', '运营商'],
+  },
+  {
+    id: 'carrier-mobile',
+    section: 'telecom',
+    title: '中国移动号码查询',
+    description: '通过短信验证码或网上营业厅 Cookie 查询中国移动套餐余量、语音与话费',
+    keywords: ['mobile', 'cmcc', '10086', '移动', '中国移动', '流量', '话费', '手机号', '运营商'],
+  },
+  {
+    id: 'quota-refresh',
+    section: 'general',
+    title: 'AI 账号自动刷新',
+    description: '设置当前账号、其他账号的额度和余额刷新间隔',
+    keywords: ['antigravity', 'gemini', '千问', 'deepseek', 'minimax', '定时', '刷新', '周期', '余额', '额度'],
   },
   {
     id: 'theme',
@@ -165,7 +256,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   },
   {
     id: 'app-update',
-    section: 'about',
+    section: 'updates',
     title: '应用更新',
     description: '检查新版本、自动后台下载与 GitHub 加速镜像配置',
     keywords: [
@@ -220,7 +311,9 @@ export function searchSettingsEntries(query: string): SettingsSearchEntry[] {
   for (const entry of SETTINGS_SEARCH_ENTRIES) {
     const titleLower = entry.title.toLowerCase();
     const descLower = entry.description.toLowerCase();
-    const sectionLower = SETTINGS_SECTION_MAP[entry.section].title.toLowerCase();
+    const sectionMeta = SETTINGS_SECTION_MAP[entry.section];
+    const sectionLower = sectionMeta.title.toLowerCase();
+    const groupLower = SETTINGS_GROUP_MAP[sectionMeta.group].label.toLowerCase();
     const keywordsLower = entry.keywords.map((k) => k.toLowerCase());
 
     let matchedAll = true;
@@ -234,7 +327,7 @@ export function searchSettingsEntries(query: string): SettingsSearchEntry[] {
         tokenScore = keywordsLower.some((kw) => kw === token) ? 80 : 60;
       } else if (descLower.includes(token)) {
         tokenScore = 30;
-      } else if (sectionLower.includes(token)) {
+      } else if (sectionLower.includes(token) || groupLower.includes(token)) {
         tokenScore = 15;
       }
 

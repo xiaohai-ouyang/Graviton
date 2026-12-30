@@ -12,8 +12,10 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  Signal,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { CarrierLogo } from './CarrierLogo';
 import { ProviderLogo } from './ProviderLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { useAccountStore } from '../store/useAccountStore';
@@ -22,29 +24,37 @@ import { useDeepSeekStore } from '../store/useDeepSeekStore';
 import { useMiniMaxStore } from '../store/useMiniMaxStore';
 import { useMotionStore } from '../store/useMotionStore';
 import { useQianwenStore } from '../store/useQianwenStore';
+import { useTelecomStore } from '../store/useTelecomStore';
 import {
+  DEFAULT_SETTINGS_SECTION,
   getBackgroundLocation,
   isEmptyQuotaPath,
   isSettingsPath,
   openSettingsModal,
   resolveSafeQuotaFallback,
   SettingsRouteState,
-  useSettingsModalStore,
 } from '../store/useSettingsModalStore';
 import { useUpdateStore } from '../store/useUpdateStore';
+import {
+  CARRIER_META,
+  CARRIER_ORDER,
+  isEmptyTrafficPath,
+  resolveSafeTrafficFallback,
+} from '../utils/telecom';
 
 export const Sidebar: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [quotaExpanded, setQuotaExpanded] = useState(true);
+  const [trafficExpanded, setTrafficExpanded] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
   const agCount = useAccountStore((s) => s.accounts.length);
   const qwCount = useQianwenStore((s) => s.accounts.length);
   const dsCount = useDeepSeekStore((s) => s.accounts.length);
   const mmCount = useMiniMaxStore((s) => s.accounts.length);
+  const telecomAccounts = useTelecomStore((s) => s.accounts);
   const { appInfo, openChangelog } = useAppInfoStore();
   const shouldAnimate = useMotionStore((s) => s.shouldAnimate);
-  const lastSection = useSettingsModalStore((s) => s.lastSection);
   const updateState = useUpdateStore((s) => s.state);
   const setUpdateModalOpen = useUpdateStore((s) => s.setModalOpen);
 
@@ -52,6 +62,7 @@ export const Sidebar: React.FC = () => {
   const settingsOpen = isSettingsPath(location.pathname);
   const isOverviewActive = backgroundLocation.pathname === '/overview';
   const isQuotaRoute = backgroundLocation.pathname.startsWith('/quota');
+  const isTrafficRoute = backgroundLocation.pathname.startsWith('/traffic');
   const isEnvActive = backgroundLocation.pathname === '/env';
 
   const navigateMainRoute = (to: string) => {
@@ -65,6 +76,8 @@ export const Sidebar: React.FC = () => {
       const agState = useAccountStore.getState();
       const qwState = useQianwenStore.getState();
       const dsState = useDeepSeekStore.getState();
+      const mmState = useMiniMaxStore.getState();
+      const telState = useTelecomStore.getState();
       // Background quota page may have been emptied while settings was open
       if (
         isEmptyQuotaPath(
@@ -74,17 +87,24 @@ export const Sidebar: React.FC = () => {
           qwState.accounts.length,
           qwState.hasLoaded,
           dsState.accounts.length,
-          dsState.hasLoaded
+          dsState.hasLoaded,
+          mmState.accounts.length,
+          mmState.hasLoaded
         )
       ) {
         navigate(
           resolveSafeQuotaFallback(
             agState.accounts.length,
             qwState.accounts.length,
-            dsState.accounts.length
+            dsState.accounts.length,
+            mmState.accounts.length
           ),
           { replace: true }
         );
+        return;
+      }
+      if (isEmptyTrafficPath(backgroundLocation.pathname, telState.accounts, telState.hasLoaded)) {
+        navigate(resolveSafeTrafficFallback(telState.accounts), { replace: true });
         return;
       }
       const routeState = location.state as SettingsRouteState | null | undefined;
@@ -99,7 +119,7 @@ export const Sidebar: React.FC = () => {
       return;
     }
 
-    navigate(`/settings/${lastSection}`, {
+    navigate(`/settings/${DEFAULT_SETTINGS_SECTION}`, {
       state: {
         backgroundLocation,
         fromModalTrigger: true,
@@ -114,6 +134,12 @@ export const Sidebar: React.FC = () => {
     { id: 'minimax', to: '/quota/minimax', label: 'MiniMax', count: mmCount },
   ] as const;
   const connectedQuotaProviders = allQuotaProviders.filter((p) => p.count > 0);
+
+  const connectedTrafficCarriers = CARRIER_ORDER.map((id) => {
+    const meta = CARRIER_META[id];
+    const count = telecomAccounts.filter((a) => a.carrier === id).length;
+    return { id, to: meta.route, label: meta.name, count };
+  }).filter((c) => c.count > 0);
 
   const updateStatus = updateState?.status;
   const updateReady = updateStatus === 'ready';
@@ -291,6 +317,120 @@ export const Sidebar: React.FC = () => {
                           }`}
                         >
                           {provider.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
+        </div>
+
+        {/* 流量（支持展开运营商子菜单） */}
+        <div className="space-y-1">
+          <button
+            type="button"
+            title={collapsed ? '流量' : undefined}
+            aria-expanded={!collapsed ? trafficExpanded : undefined}
+            onClick={() => {
+              if (collapsed) {
+                if (connectedTrafficCarriers.length > 0) {
+                  navigateMainRoute(connectedTrafficCarriers[0].to);
+                } else {
+                  openSettingsModal(navigate, location, 'telecom');
+                }
+              } else {
+                setTrafficExpanded((prev) => !prev);
+              }
+            }}
+            className={`relative flex w-full items-center rounded-lg text-xs font-medium transition-colors ${
+              collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
+            } ${
+              collapsed && isTrafficRoute
+                ? 'text-white dark:text-neutral-900'
+                : isTrafficRoute
+                  ? 'text-neutral-900 dark:text-neutral-100'
+                  : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
+            }`}
+          >
+            {collapsed && isTrafficRoute && (
+              <motion.span
+                layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+              />
+            )}
+            <span className="relative z-10 flex items-center gap-2.5 truncate">
+              <Signal className="h-4 w-4 shrink-0" />
+              {!collapsed && <span className="truncate">流量</span>}
+            </span>
+            {!collapsed && (
+              <ChevronDown
+                className={`relative z-10 h-3.5 w-3.5 shrink-0 text-neutral-400 transition-transform duration-150 ${
+                  trafficExpanded ? 'rotate-0' : '-rotate-90'
+                }`}
+              />
+            )}
+          </button>
+
+          {!collapsed && (
+            <AnimatePresence initial={false}>
+              {trafficExpanded && (
+                <motion.div
+                  initial={shouldAnimate ? { opacity: 0, height: 0 } : false}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={shouldAnimate ? { opacity: 0, height: 0 } : { opacity: 0 }}
+                  transition={shouldAnimate ? { duration: 0.15 } : { duration: 0 }}
+                  className="ml-3 space-y-0.5 overflow-hidden border-l border-neutral-200/80 pl-2.5 dark:border-neutral-800"
+                >
+                  {connectedTrafficCarriers.length === 0 && (
+                    <div className="rounded-lg px-2.5 py-2">
+                      <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                        暂未连接运营商
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openSettingsModal(navigate, location, 'telecom')}
+                        className="mt-1.5 inline-flex items-center rounded-md border border-neutral-200 bg-card px-2 py-1 text-[11px] font-medium text-neutral-600 shadow-2xs transition-colors hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-neutral-100"
+                      >
+                        前往设置连接
+                      </button>
+                    </div>
+                  )}
+                  {connectedTrafficCarriers.map((carrier) => {
+                    const isActive = backgroundLocation.pathname === carrier.to;
+                    return (
+                      <button
+                        key={carrier.to}
+                        type="button"
+                        onClick={() => navigateMainRoute(carrier.to)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                          isActive
+                            ? 'text-white dark:text-neutral-900'
+                            : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
+                            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                            className="inset-0 absolute rounded-lg bg-neutral-900 shadow-xs dark:bg-neutral-100"
+                          />
+                        )}
+                        <span className="relative z-10 flex min-w-0 items-center gap-2">
+                          <CarrierLogo carrier={carrier.id} size="xs" />
+                          <span className="truncate">{carrier.label}</span>
+                        </span>
+                        <span
+                          className={`relative z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            isActive
+                              ? 'bg-white/20 text-white dark:bg-neutral-900/15 dark:text-neutral-900'
+                              : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
+                          }`}
+                        >
+                          {carrier.count}
                         </span>
                       </button>
                     );

@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Clock,
   Copy,
   ExternalLink,
   Eye,
@@ -24,7 +23,6 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { BrowserOpenURL, EventsOn } from '../../../wailsjs/runtime/runtime';
 import { ProviderLogo } from '../ProviderLogo';
-import { useNowTick } from '../../hooks/useNowTick';
 import { api, parseError } from '../../services/api';
 import { useAccountStore } from '../../store/useAccountStore';
 import { useDeepSeekStore } from '../../store/useDeepSeekStore';
@@ -42,19 +40,6 @@ import {
   QianwenAuthEvent,
   QianwenAuthStartResponse,
 } from '../../types';
-import {
-  formatCurrencyAmount,
-  getDeepSeekBadgeClass,
-  getDeepSeekStatusBadge,
-} from '../../utils/deepseek';
-import {
-  formatRemainingPercent,
-  formatWindowRemaining,
-  getMiniMaxBadgeClass,
-  getMiniMaxStatusBadge,
-  minimaxRegionLabel,
-} from '../../utils/minimax';
-import { formatRelativeTime } from '../../utils/quota';
 
 interface ProvidersSettingsSectionProps {
   entryHighlightClass: (id: string) => string;
@@ -80,7 +65,6 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
   onNavigateToQuota,
 }) => {
   const shouldAnimate = useMotionStore((s) => s.shouldAnimate);
-  const nowMs = useNowTick();
 
   const agAccounts = useAccountStore((s) => s.accounts);
   const capturing = useAccountStore((s) => s.capturing);
@@ -714,17 +698,17 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
     qwReauthTarget?.name || qwReauthTarget?.email || qwReauthTarget?.aliyunId;
 
   return (
-    <>
+    <div className="space-y-3">
       {/* Provider Card 1: Antigravity */}
-      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
+      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-4 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
         <div
           data-settings-entry-id="provider-antigravity"
-          className={`-m-2 p-2 transition-colors ${entryHighlightClass('provider-antigravity')}`}
+          className={`-m-1.5 p-1.5 transition-colors ${entryHighlightClass('provider-antigravity')}`}
         >
           <div
             className={`flex flex-wrap items-center justify-between gap-3 ${
               agAddOpen || agAccounts.length > 0
-                ? 'border-b border-neutral-100 pb-3.5 dark:border-neutral-800'
+                ? 'border-b border-neutral-100 pb-2.5 dark:border-neutral-800'
                 : ''
             }`}
           >
@@ -1010,76 +994,55 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
 
           {/* Connected Antigravity account list */}
           {agAccounts.length > 0 && (
-            <ul className="mt-4 space-y-1.5">
-              {agAccounts.map((acc) => {
-                const tier = acc.subscriptionTier || 'FREE';
-                return (
-                  <li
-                    key={acc.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950/40"
-                  >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-xs font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                      {acc.email.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100"
-                          title={acc.email}
-                        >
-                          {acc.email}
-                        </span>
-                        <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                          {tier}
-                        </span>
-                        {acc.isCurrent && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            <CheckCircle2 className="h-2.5 w-2.5" />
-                            使用中
-                          </span>
-                        )}
-                        {acc.isForbidden && (
-                          <span
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
-                            title={acc.errorMessage || '账号受限'}
-                          >
-                            <AlertTriangle className="h-2.5 w-2.5" />
-                            受限
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500">
-                        <Clock className="h-2.5 w-2.5" />
-                        上次刷新：{formatRelativeTime(acc.lastRefreshedAt, nowMs)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => useAccountStore.getState().confirmDeleteAccount(acc)}
-                      aria-label={`删除账号 ${acc.email}`}
-                      title="删除账号记录与独立凭据"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+            <ul className="mt-2.5 divide-y divide-neutral-200/60 overflow-hidden rounded-xl border border-neutral-200/70 bg-neutral-50/40 dark:divide-neutral-800/80 dark:border-neutral-800 dark:bg-neutral-950/35">
+              {agAccounts.map((acc) => (
+                <li
+                  key={acc.id}
+                  className="flex items-center justify-between gap-2 px-3 py-1.5"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span
+                      className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100"
+                      title={acc.email}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                );
-              })}
+                      {acc.email}
+                    </span>
+                    {acc.isForbidden && (
+                      <span
+                        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                        title={acc.errorMessage || '账号受限'}
+                      >
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        受限
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => useAccountStore.getState().confirmDeleteAccount(acc)}
+                    aria-label={`删除账号 ${acc.email}`}
+                    title="删除账号记录与独立凭据"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </div>
       </section>
 
       {/* Provider Card 2: Qianwen Token Plan */}
-      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
+      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-4 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
         <div
           data-settings-entry-id="provider-qianwen"
-          className={`-m-2 p-2 transition-colors ${entryHighlightClass('provider-qianwen')}`}
+          className={`-m-1.5 p-1.5 transition-colors ${entryHighlightClass('provider-qianwen')}`}
         >
           <div
             className={`flex flex-wrap items-center justify-between gap-3 ${
               qwConnectOpen || qwAccounts.length > 0
-                ? 'border-b border-neutral-100 pb-3.5 dark:border-neutral-800'
+                ? 'border-b border-neutral-100 pb-2.5 dark:border-neutral-800'
                 : ''
             }`}
           >
@@ -1285,69 +1248,50 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
 
           {/* Connected Qianwen account list */}
           {qwAccounts.length > 0 && (
-            <ul className="mt-4 space-y-1.5">
+            <ul className="mt-2.5 divide-y divide-neutral-200/60 overflow-hidden rounded-xl border border-neutral-200/70 bg-neutral-50/40 dark:divide-neutral-800/80 dark:border-neutral-800 dark:bg-neutral-950/35">
               {qwAccounts.map((acc) => {
                 const displayName = acc.name || acc.email || acc.aliyunId || '千问账号';
-                const personal = acc.quota?.personal;
-                const team = acc.quota?.team;
-                const hasPersonal = personal?.status === 'active';
-                const hasTeam = team?.status === 'active';
-                const tierLabel = hasPersonal
-                  ? personal?.planName || personal?.specCode || '个人版'
-                  : hasTeam
-                    ? team?.planName || '团队版'
-                    : '未订阅';
                 const authExpired = Boolean(acc.quota?.authExpired);
 
                 return (
                   <li
                     key={acc.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950/40"
+                    className="flex items-center justify-between gap-2 px-3 py-1.5"
                   >
-                    <ProviderLogo provider="qianwen" size="row" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100"
-                          title={displayName}
-                        >
-                          {displayName}
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span
+                        className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100"
+                        title={displayName}
+                      >
+                        {displayName}
+                      </span>
+                      {authExpired && (
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                          <KeyRound className="h-2.5 w-2.5" />
+                          认证过期
                         </span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                            hasPersonal || hasTeam
-                              ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                              : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
-                          }`}
-                        >
-                          {tierLabel}
-                        </span>
-                        {authExpired && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-                            <KeyRound className="h-2.5 w-2.5" />
-                            授权已过期
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
-                    {authExpired && (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {authExpired && (
+                        <button
+                          type="button"
+                          onClick={() => openQwReauth(acc)}
+                          className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                        >
+                          重新认证
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => openQwReauth(acc)}
-                        className="shrink-0 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                        onClick={() => useQianwenStore.getState().confirmDeleteAccount(acc)}
+                        aria-label={`移除千问账号 ${displayName}`}
+                        title="移除账号与本地凭据"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                       >
-                        重新授权
+                        <Trash2 className="h-3 w-3" />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => useQianwenStore.getState().confirmDeleteAccount(acc)}
-                      aria-label={`移除千问账号 ${displayName}`}
-                      title="移除账号与本地凭据"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </div>
                   </li>
                 );
               })}
@@ -1357,15 +1301,15 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
       </section>
 
       {/* Provider Card 3: DeepSeek */}
-      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
+      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-4 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
         <div
           data-settings-entry-id="provider-deepseek"
-          className={`-m-2 p-2 transition-colors ${entryHighlightClass('provider-deepseek')}`}
+          className={`-m-1.5 p-1.5 transition-colors ${entryHighlightClass('provider-deepseek')}`}
         >
           <div
             className={`flex flex-wrap items-center justify-between gap-3 ${
               dsPanelOpen || dsAccounts.length > 0
-                ? 'border-b border-neutral-100 pb-3.5 dark:border-neutral-800'
+                ? 'border-b border-neutral-100 pb-2.5 dark:border-neutral-800'
                 : ''
             }`}
           >
@@ -1546,83 +1490,65 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
 
           {/* Connected DeepSeek account list */}
           {dsAccounts.length > 0 && (
-            <ul className="mt-4 space-y-1.5">
+            <ul className="mt-2.5 divide-y divide-neutral-200/60 overflow-hidden rounded-xl border border-neutral-200/70 bg-neutral-50/40 dark:divide-neutral-800/80 dark:border-neutral-800 dark:bg-neutral-950/35">
               {dsAccounts.map((acc) => {
-                const status = getDeepSeekStatusBadge(acc.balance);
-                const infos = acc.balance?.balanceInfos || [];
-                const balanceSummary = infos
-                  .map((info) => formatCurrencyAmount(info.currency, info.totalBalance))
-                  .join(' · ');
+                const authInvalid = Boolean(acc.balance?.authInvalid);
 
                 return (
                   <li
                     key={acc.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950/40"
+                    className="flex items-center justify-between gap-2 px-3 py-1.5"
                   >
-                    <ProviderLogo provider="deepseek" size="row" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100"
-                          title={acc.name}
-                        >
-                          {acc.name}
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span
+                        className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100"
+                        title={acc.name}
+                      >
+                        {acc.name}
+                      </span>
+                      {acc.keyPreview && (
+                        <span className="shrink-0 font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+                          {acc.keyPreview}
                         </span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${getDeepSeekBadgeClass(
-                            status.tone
-                          )}`}
-                        >
-                          {status.label}
-                        </span>
-                        {balanceSummary && (
-                          <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-neutral-700 dark:text-neutral-300">
-                            {balanceSummary}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
-                        {acc.keyPreview && (
-                          <>
-                            <span className="font-mono text-[10px]">{acc.keyPreview}</span>
-                            <span>·</span>
-                          </>
-                        )}
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-2.5 w-2.5" />
-                          上次刷新：{formatRelativeTime(acc.balance?.lastRefreshedAt, nowMs)}
-                        </span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openDsEdit(acc)}
-                      aria-label={`编辑 DeepSeek 账号 ${acc.name}`}
-                      title="修改别名或更换 API Key"
-                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        acc.balance?.authInvalid
-                          ? 'bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400'
-                          : 'inline-flex items-center gap-1 border border-neutral-200 bg-card text-neutral-600 shadow-2xs hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-300 dark:hover:bg-neutral-700'
-                      }`}
-                    >
-                      {acc.balance?.authInvalid ? (
-                        '更新 Key'
-                      ) : (
-                        <>
-                          <Pencil className="h-3 w-3" />
-                          <span>编辑</span>
-                        </>
                       )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => useDeepSeekStore.getState().confirmDeleteAccount(acc)}
-                      aria-label={`移除 DeepSeek 账号 ${acc.name}`}
-                      title="移除账号与本地凭据"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      {authInvalid && (
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                          <KeyRound className="h-2.5 w-2.5" />
+                          Key 失效
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {authInvalid ? (
+                        <button
+                          type="button"
+                          onClick={() => openDsEdit(acc)}
+                          aria-label={`重新认证 DeepSeek 账号 ${acc.name}`}
+                          className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                        >
+                          重新认证
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openDsEdit(acc)}
+                          aria-label={`编辑 DeepSeek 账号 ${acc.name}`}
+                          title="修改别名或更换 API Key"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => useDeepSeekStore.getState().confirmDeleteAccount(acc)}
+                        aria-label={`移除 DeepSeek 账号 ${acc.name}`}
+                        title="移除账号与本地凭据"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -1631,15 +1557,15 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
         </div>
       </section>
       {/* Provider Card 4: MiniMax */}
-      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-5 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
+      <section className="rounded-2xl border border-neutral-200/80 bg-card/90 p-4 shadow-2xs dark:border-neutral-800 dark:bg-neutral-900/60">
         <div
           data-settings-entry-id="provider-minimax"
-          className={`-m-2 p-2 transition-colors ${entryHighlightClass('provider-minimax')}`}
+          className={`-m-1.5 p-1.5 transition-colors ${entryHighlightClass('provider-minimax')}`}
         >
           <div
             className={`flex flex-wrap items-center justify-between gap-3 ${
               mmPanelOpen || mmAccounts.length > 0
-                ? 'border-b border-neutral-100 pb-3.5 dark:border-neutral-800'
+                ? 'border-b border-neutral-100 pb-2.5 dark:border-neutral-800'
                 : ''
             }`}
           >
@@ -1823,88 +1749,71 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
 
           {/* Connected MiniMax account list */}
           {mmAccounts.length > 0 && (
-            <ul className="mt-4 space-y-1.5">
+            <ul className="mt-2.5 divide-y divide-neutral-200/60 overflow-hidden rounded-xl border border-neutral-200/70 bg-neutral-50/40 dark:divide-neutral-800/80 dark:border-neutral-800 dark:bg-neutral-950/35">
               {mmAccounts.map((acc) => {
-                const status = getMiniMaxStatusBadge(acc.quota);
-                const intervalPct = formatWindowRemaining(acc.quota?.interval);
-                const weeklyPct = formatWindowRemaining(
-                  acc.quota?.weekly,
-                  acc.quota?.weeklyBoostPermille
-                );
+                const authInvalid = Boolean(acc.quota?.authInvalid);
+                const notSubscribed = Boolean(acc.quota?.notSubscribed);
 
                 return (
                   <li
                     key={acc.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950/40"
+                    className="flex items-center justify-between gap-2 px-3 py-1.5"
                   >
-                    <ProviderLogo provider="minimax" size="row" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100"
-                          title={acc.name}
-                        >
-                          {acc.name}
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span
+                        className="truncate text-xs font-medium text-neutral-900 dark:text-neutral-100"
+                        title={acc.name}
+                      >
+                        {acc.name}
+                      </span>
+                      {acc.keyPreview && (
+                        <span className="shrink-0 font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+                          {acc.keyPreview}
                         </span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${getMiniMaxBadgeClass(
-                            status.tone
-                          )}`}
-                        >
-                          {status.label}
-                        </span>
-                        <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                          {minimaxRegionLabel(acc.region)}
-                        </span>
-                        {!acc.quota?.notSubscribed && (
-                          <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-neutral-700 dark:text-neutral-300">
-                            5h {formatRemainingPercent(intervalPct)} · 周{' '}
-                            {formatRemainingPercent(weeklyPct)}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
-                        {acc.keyPreview && (
-                          <>
-                            <span className="font-mono text-[10px]">{acc.keyPreview}</span>
-                            <span>·</span>
-                          </>
-                        )}
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-2.5 w-2.5" />
-                          上次刷新：{formatRelativeTime(acc.quota?.lastRefreshedAt, nowMs)}
-                        </span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openMmEdit(acc)}
-                      aria-label={`编辑 MiniMax 账号 ${acc.name}`}
-                      title="修改别名、区域或更换 API Key"
-                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        acc.quota?.authInvalid
-                          ? 'bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400'
-                          : 'inline-flex items-center gap-1 border border-neutral-200 bg-card text-neutral-600 shadow-2xs hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-300 dark:hover:bg-neutral-700'
-                      }`}
-                    >
-                      {acc.quota?.authInvalid ? (
-                        '更新 Key'
-                      ) : (
-                        <>
-                          <Pencil className="h-3 w-3" />
-                          <span>编辑</span>
-                        </>
                       )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => useMiniMaxStore.getState().confirmDeleteAccount(acc)}
-                      aria-label={`移除 MiniMax 账号 ${acc.name}`}
-                      title="移除账号与本地凭据"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      {authInvalid && (
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                          <KeyRound className="h-2.5 w-2.5" />
+                          Key 失效
+                        </span>
+                      )}
+                      {!authInvalid && notSubscribed && (
+                        <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                          非订阅密钥
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {authInvalid ? (
+                        <button
+                          type="button"
+                          onClick={() => openMmEdit(acc)}
+                          aria-label={`重新认证 MiniMax 账号 ${acc.name}`}
+                          className="shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+                        >
+                          重新认证
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openMmEdit(acc)}
+                          aria-label={`编辑 MiniMax 账号 ${acc.name}`}
+                          title="修改别名、区域或更换 API Key"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => useMiniMaxStore.getState().confirmDeleteAccount(acc)}
+                        aria-label={`移除 MiniMax 账号 ${acc.name}`}
+                        title="移除账号与本地凭据"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-card text-neutral-500 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -1912,6 +1821,6 @@ export const ProvidersSettingsSection: React.FC<ProvidersSettingsSectionProps> =
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 };

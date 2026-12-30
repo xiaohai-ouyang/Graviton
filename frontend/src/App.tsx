@@ -3,7 +3,14 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'r
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { EventsOn } from '../wailsjs/runtime/runtime';
-import { BatchRefreshResult, DeepSeekBatchRefreshResult, MiniMaxBatchRefreshResult, QianwenBatchRefreshResult, UpdateState } from './types';
+import {
+  BatchRefreshResult,
+  DeepSeekBatchRefreshResult,
+  MiniMaxBatchRefreshResult,
+  QianwenBatchRefreshResult,
+  TelecomBatchRefreshResult,
+  UpdateState,
+} from './types';
 import { useAccountStore } from './store/useAccountStore';
 import { useAppInfoStore } from './store/useAppInfoStore';
 import { useDeepSeekStore } from './store/useDeepSeekStore';
@@ -11,14 +18,15 @@ import { useMiniMaxStore } from './store/useMiniMaxStore';
 import { useMotionStore } from './store/useMotionStore';
 import { useQianwenStore } from './store/useQianwenStore';
 import { useResetTimeStore } from './store/useResetTimeStore';
+import { useTelecomStore } from './store/useTelecomStore';
 import {
   BackgroundLocationSnapshot,
+  DEFAULT_SETTINGS_SECTION,
   getBackgroundLocation,
   isEmptyQuotaPath,
   isSettingsPath,
   resolveSafeQuotaFallback,
   SettingsRouteState,
-  useSettingsModalStore,
 } from './store/useSettingsModalStore';
 import { useThemeStore } from './store/useThemeStore';
 import { useUpdateStore } from './store/useUpdateStore';
@@ -30,6 +38,7 @@ import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { QianwenDeleteConfirmModal } from './components/QianwenDeleteConfirmModal';
 import { DeepSeekDeleteConfirmModal } from './components/DeepSeekDeleteConfirmModal';
 import { MiniMaxDeleteConfirmModal } from './components/MiniMaxDeleteConfirmModal';
+import { TelecomDeleteConfirmModal } from './components/TelecomDeleteConfirmModal';
 import { UpdateModal } from './components/UpdateModal';
 import { UpdateStatusBar } from './components/UpdateStatusBar';
 import { SettingsModal } from './components/settings/SettingsModal';
@@ -38,7 +47,9 @@ import { QuotaPage } from './pages/QuotaPage';
 import { QianwenQuotaPage } from './pages/QianwenQuotaPage';
 import { DeepSeekQuotaPage } from './pages/DeepSeekQuotaPage';
 import { MiniMaxQuotaPage } from './pages/MiniMaxQuotaPage';
+import { TelecomTrafficPage } from './pages/TelecomTrafficPage';
 import { EnvironmentPage } from './pages/EnvironmentPage';
+import { isEmptyTrafficPath, resolveSafeTrafficFallback } from './utils/telecom';
 
 interface AnimatedRoutesProps {
   backgroundLocation: BackgroundLocationSnapshot;
@@ -67,6 +78,22 @@ const QuotaIndexRedirect: React.FC = () => {
   return <Navigate to={resolveSafeQuotaFallback(agCount, qwCount, dsCount, mmCount)} replace />;
 };
 
+const TrafficIndexRedirect: React.FC = () => {
+  const accounts = useTelecomStore((s) => s.accounts);
+  const hasLoaded = useTelecomStore((s) => s.hasLoaded);
+
+  if (!hasLoaded) {
+    return (
+      <div className="flex h-64 flex-col items-center justify-center gap-3 text-neutral-400">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-800 dark:border-neutral-700 dark:border-t-neutral-200" />
+        <p className="text-xs">正在加载运营商流量数据...</p>
+      </div>
+    );
+  }
+
+  return <Navigate to={resolveSafeTrafficFallback(accounts)} replace />;
+};
+
 const AnimatedRoutes: React.FC<AnimatedRoutesProps> = ({ backgroundLocation }) => {
   const shouldAnimate = useMotionStore((s) => s.shouldAnimate);
 
@@ -92,6 +119,8 @@ const AnimatedRoutes: React.FC<AnimatedRoutesProps> = ({ backgroundLocation }) =
           <Route path="/quota/qianwen" element={<QianwenQuotaPage />} />
           <Route path="/quota/deepseek" element={<DeepSeekQuotaPage />} />
           <Route path="/quota/minimax" element={<MiniMaxQuotaPage />} />
+          <Route path="/traffic" element={<TrafficIndexRedirect />} />
+          <Route path="/traffic/:carrier" element={<TelecomTrafficPage />} />
           <Route path="/env" element={<EnvironmentPage />} />
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Routes>
@@ -129,6 +158,7 @@ const AppShell: React.FC = () => {
         const qwState = useQianwenStore.getState();
         const dsState = useDeepSeekStore.getState();
         const mmState = useMiniMaxStore.getState();
+        const telState = useTelecomStore.getState();
         // Background quota page may have been emptied while settings was open
         if (
           isEmptyQuotaPath(
@@ -154,6 +184,10 @@ const AppShell: React.FC = () => {
           );
           return;
         }
+        if (isEmptyTrafficPath(backgroundLocation.pathname, telState.accounts, telState.hasLoaded)) {
+          navigate(resolveSafeTrafficFallback(telState.accounts), { replace: true });
+          return;
+        }
         const routeState = location.state as SettingsRouteState | null | undefined;
         if (routeState?.fromModalTrigger) {
           navigate(-1);
@@ -175,8 +209,7 @@ const AppShell: React.FC = () => {
       }
 
       e.preventDefault();
-      const targetSection = useSettingsModalStore.getState().lastSection;
-      navigate(`/settings/${targetSection}`, {
+      navigate(`/settings/${DEFAULT_SETTINGS_SECTION}`, {
         state: {
           backgroundLocation,
           fromModalTrigger: true,
@@ -202,6 +235,7 @@ const AppShell: React.FC = () => {
       <QianwenDeleteConfirmModal />
       <DeepSeekDeleteConfirmModal />
       <MiniMaxDeleteConfirmModal />
+      <TelecomDeleteConfirmModal />
       <ChangelogModal />
       <UpdateModal />
       <FeedbackBanner />
@@ -222,6 +256,7 @@ export const App: React.FC = () => {
     void useQianwenStore.getState().loadAccounts();
     void useDeepSeekStore.getState().loadAccounts();
     void useMiniMaxStore.getState().loadAccounts();
+    void useTelecomStore.getState().loadAll();
     loadWidgetStatus();
     void loadAppInfo();
     const cleanupTheme = initTheme();
@@ -260,6 +295,15 @@ export const App: React.FC = () => {
         useMiniMaxStore.getState().applyQuotaProgress(result);
       }
     );
+    const offTelecomUpdated = EventsOn('telecom:updated', () => {
+      void useTelecomStore.getState().loadAccounts();
+    });
+    const offTelecomProgress = EventsOn(
+      'telecom:usage_progress',
+      (result: TelecomBatchRefreshResult) => {
+        useTelecomStore.getState().applyUsageProgress(result);
+      }
+    );
     const offWidget = EventsOn('widget:status', (open: boolean) => {
       setWidgetOpen(Boolean(open));
     });
@@ -279,6 +323,8 @@ export const App: React.FC = () => {
       offDeepSeekProgress();
       offMiniMaxUpdated();
       offMiniMaxProgress();
+      offTelecomUpdated();
+      offTelecomProgress();
       offWidget();
       offUpdate();
     };
