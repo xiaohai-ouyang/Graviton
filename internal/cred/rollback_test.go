@@ -27,7 +27,7 @@ func TestClientReadbackFailureKeepsUndo(t *testing.T) {
 		},
 		write: func(_ string, _ string, data []byte) error { value = string(data); return nil },
 	}
-	u := ClientUpdate{target: TargetGeminiAntigravity, user: "user", data: []byte("after")}
+	u := ClientUpdate{payload: CredentialPayload{IDTokenEmail: "after@example.org"}}
 	require.Error(t, u.Apply())
 	require.NoError(t, u.Rollback())
 	require.Equal(t, "before", value)

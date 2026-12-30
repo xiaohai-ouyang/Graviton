@@ -11,11 +11,9 @@ import (
 	"time"
 
 	"graviton/internal/cred"
-	"graviton/internal/device"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/sys/windows"
 )
 
 func TestDesktopLifecycleSettings(t *testing.T) {
@@ -40,31 +38,14 @@ func TestDesktopLifecycleSettings(t *testing.T) {
 	}
 }
 
-func TestWaitForClientExit(t *testing.T) {
-	// A manual-reset event models the process handle without closing a real client.
-	h, err := windows.CreateEvent(nil, 1, 0, nil)
-	require.NoError(t, err)
-	defer windows.CloseHandle(h)
-	require.ErrorContains(t, waitForClientExit(h, 0, nil), "仍在运行")
-	require.ErrorContains(t, waitForClientExit(h, 0, func() bool { return false }), "已取消")
-	require.NoError(t, waitForClientExit(h, time.Millisecond, func() bool {
-		require.NoError(t, windows.SetEvent(h))
-		return true
-	}))
-	require.NoError(t, waitForClientExit(h, 0, func() bool {
-		t.Fatal("进程已退出时不应弹窗")
-		return false
-	}))
-}
-
 func TestWaitForLanguageServerStopsOnExit(t *testing.T) {
 	// Use an empty test subprocess so no desktop or real account is involved.
 	cmd := exec.Command(os.Args[0], "-test.run=^$")
 	require.NoError(t, cmd.Start())
 	start := time.Now()
-	ready := WaitForLanguageServer(uint32(cmd.Process.Pid), 10*time.Second)
+	err := waitForDesktop(uint32(cmd.Process.Pid), 10*time.Second, func() bool { return true })
 	require.NoError(t, cmd.Wait())
-	require.False(t, ready)
+	require.Error(t, err)
 	require.Less(t, time.Since(start), 10*time.Second)
 }
 
@@ -96,10 +77,43 @@ func TestProfileLaunchArgs(t *testing.T) {
 	prev := []string{"--user-data-dir=old", "--user-data-dir", "old", "--disk-cache-dir=cache", "--profile-directory=Default", "--lang=zh-CN", "--disable-gpu", "--remote-debugging-port=9222", "project-A", "app://open"}
 	require.Equal(t, []string{"--user-data-dir=" + dir, "--lang=zh-CN", "--disable-gpu", "--remote-debugging-port=9222"}, profileLaunchArgs(prev, dir))
 	require.Equal(t, []string{"--user-data-dir=" + dir}, profileLaunchArgs(nil, dir))
+	require.Equal(t, []string{"--lang=zh-CN", "--disable-gpu", "--remote-debugging-port=9222"}, profileLaunchArgs(prev, ""))
+	require.Empty(t, profileLaunchArgs(nil, ""))
 }
 
 func TestIgnoreDesktopHelper(t *testing.T) {
 	assert.False(t, IsAntigravityMainProcess(ProcessInfo{PID: 2, ExeFile: "helper.exe", ExePath: `C:\Antigravity\helper.exe`}, 1))
+	procs := []ProcessInfo{
+		{PID: 12, ExeFile: "Antigravity.exe"},
+		{PID: 13, ExeFile: "Antigravity.exe", ParentPID: 12},
+		{PID: 14, ExeFile: "Antigravity.exe"},
+	}
+	commands := map[uint32]string{12: "Antigravity.exe", 14: "Antigravity.exe --import helper.js"}
+	lookup := func(pid uint32) string { return commands[pid] }
+	main, err := selectDesktop(procs, 1, lookup)
+	require.NoError(t, err)
+	require.Equal(t, uint32(12), main.PID)
+	main, err = selectDesktop(procs[1:], 1, func(uint32) string { return "Antigravity.exe --type=renderer" })
+	require.NoError(t, err)
+	require.Nil(t, main)
+	commands[14] = "Antigravity.exe --user-data-dir=second"
+	_, err = selectDesktop(procs, 1, lookup)
+	require.ErrorContains(t, err, "多个")
+}
+
+func TestUnifiedDesktopVersion(t *testing.T) {
+	for version, want := range map[string]bool{"": false, "2.9.0": false, "2.39.9": false, "2.40.0": true, "2.43.1": true, "3.0.0": true} {
+		require.Equal(t, want, usesUnifiedSession(version), version)
+	}
+}
+
+func TestActiveAccountRefreshDuringStartup(t *testing.T) {
+	want := &cred.CredentialPayload{IDTokenEmail: "a@example.org", Token: cred.TokenInfo{RefreshToken: "old"}}
+	got := &cred.CredentialPayload{IDTokenEmail: "A@example.org", Token: cred.TokenInfo{AccessToken: "access", RefreshToken: "rotated"}}
+	require.True(t, matchesActiveAccount(want, got))
+	got.IDTokenEmail = "other@example.org"
+	require.False(t, matchesActiveAccount(want, got))
+	require.False(t, matchesActiveAccount(want, nil))
 }
 
 func TestClearSessionCachesKeepsUnifiedMarker(t *testing.T) {
@@ -107,18 +121,21 @@ func TestClearSessionCachesKeepsUnifiedMarker(t *testing.T) {
 	t.Setenv("USERPROFILE", root)
 	t.Setenv("APPDATA", root)
 	cache := filepath.Join(root, "Antigravity", "credential-user-scope")
+	isolatedCache := filepath.Join(root, "separate", "needs-auth-cache.json")
 	marker := filepath.Join(root, ".gemini", "antigravity-unified-session")
-	for _, path := range []string{cache, marker} {
+	for _, path := range []string{cache, isolatedCache, marker} {
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0700))
 		require.NoError(t, os.WriteFile(path, nil, 0600))
 	}
 	var recovery switchRecovery
-	require.NoError(t, recovery.clearSessionCaches(filepath.Dir(cache)))
+	require.NoError(t, recovery.clearSessionCaches(filepath.Dir(isolatedCache)))
 	require.NoFileExists(t, cache)
+	require.NoFileExists(t, isolatedCache)
 	require.FileExists(t, marker)
 	failure := errors.New("模拟后续步骤失败")
 	recovery.finish(&failure)
 	require.FileExists(t, cache)
+	require.FileExists(t, isolatedCache)
 }
 
 func TestParseCommandLineArgs(t *testing.T) {
@@ -142,17 +159,8 @@ func TestClientSwitcher_NilPayloadValidation(t *testing.T) {
 	require.NotNil(t, switcher)
 
 	// Nil payload should fail with clear error
-	_, err := switcher.SwitchAccount(nil, "", "", device.Profile{})
+	_, err := switcher.SwitchAccount(nil, "", "")
 	assert.Error(t, err)
-}
-
-func TestClientSwitcher_RejectsIncompleteDeviceProfile(t *testing.T) {
-	switcher := NewClientSwitcher(t.TempDir())
-	_, err := switcher.SwitchAccount(&cred.CredentialPayload{
-		Token: cred.TokenInfo{AccessToken: "a", RefreshToken: "r"},
-	}, "", "36283d32-f9eb-4075-b279-25056cb83822", device.Profile{})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "设备指纹不完整")
 }
 
 func TestDetectClientPath_NonExistentOverride(t *testing.T) {
