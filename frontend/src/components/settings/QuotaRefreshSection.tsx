@@ -82,10 +82,11 @@ export function QuotaRefreshSection({ highlight }: { highlight: string }) {
                   {label}
                   <span className="flex items-center gap-2 text-neutral-500">
                     <input
-                      type="number" min={0} max={1440} step={1} required
+                      type="number" inputMode="numeric" min={0} max={1440} step={1} required
                       value={Number.isNaN(draft[key]) ? '' : draft[key]}
                       onChange={(e) => setDraft({ ...draft, [key]: e.currentTarget.valueAsNumber })}
-                      className="w-20 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-right tabular-nums text-neutral-900 focus:ring-1 invalid:border-rose-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      className="w-20 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-right tabular-nums text-neutral-900 focus:border-neutral-400 focus:outline-hidden focus:ring-1 focus:ring-ring/40 invalid:border-rose-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:focus:border-neutral-500"
                     />
                     分钟
                   </span>

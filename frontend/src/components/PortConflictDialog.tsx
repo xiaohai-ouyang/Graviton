@@ -175,11 +175,13 @@ export const PortConflictDialog: React.FC = () => {
                   </label>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={1}
                     max={65535}
                     disabled={Boolean(submittingAction)}
                     value={newPortInput}
                     onChange={(e) => setNewPortInput(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="输入可用端口号"
                     className={`mt-1.5 w-full rounded-lg border bg-neutral-50 px-3 py-2 font-mono text-xs text-neutral-900 focus:outline-hidden dark:bg-neutral-800 dark:text-neutral-100 ${
                       isNewPortValid
