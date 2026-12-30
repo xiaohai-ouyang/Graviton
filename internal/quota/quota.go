@@ -24,24 +24,29 @@ var (
 		"https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
 	}
 
+	// Match the upstream quota hosts. The loadCodeAssist production fallback
+	// can report different Gemini balances and must not supply quota data.
 	AvailableModelsEndpoints = []string{
 		"https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
 		"https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:fetchAvailableModels",
-		"https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
 	}
 
 	QuotaSummaryEndpoints = []string{
 		"https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary",
 		"https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:retrieveUserQuotaSummary",
-		"https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary",
 	}
-
-	UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Antigravity/44.5.1 Chrome/130.0.6723.137 Electron/33.2.1 Safari/537.36"
 )
 
+// Fall back to the verified pair from Antigravity-Manager v5.0.8.
+// Never combine a local version with a build number from another release.
+const hubAgentFormat = "antigravity/hub/%s (aidev_client; os_type=windows; arch=amd64; cl=%s)"
+
+const consumerProject = "aicode-consumers"
+
 var (
-	ErrUnauthorized = errors.New("401 unauthorized")
-	ErrForbidden    = errors.New("403 forbidden")
+	ErrUnauthorized      = errors.New("401 unauthorized")
+	ErrForbidden         = errors.New("403 forbidden")
+	errSubscriptionTrack = fmt.Errorf("%w: SUBSCRIPTION_REQUIRED", ErrForbidden)
 )
 
 // Tier represents subscription tier in loadCodeAssist response.
@@ -108,6 +113,7 @@ const defaultAttemptTimeout = 8 * time.Second
 
 // QuotaService queries and merges quota info across endpoints.
 type QuotaService struct {
+	HubBuild                func() (version, cl string)
 	HTTPClient              *http.Client
 	LoadProjectEndpoints    []string
 	AvailableModelEndpoints []string
@@ -219,16 +225,36 @@ func (s *QuotaService) attemptContext(ctx context.Context, hasFallbacks bool) (c
 	return context.WithTimeout(ctx, timeout)
 }
 
+// Pin the same build across the project, model and summary calls, including retries.
+type quotaRequest struct {
+	*QuotaService
+	userAgent string
+}
+
+func (s *QuotaService) request() quotaRequest {
+	var version, cl string
+	if s.HubBuild != nil {
+		version, cl = s.HubBuild()
+	}
+	if version == "" || cl == "" {
+		version, cl = "2.42.0", "1047352452"
+	}
+	return quotaRequest{s, fmt.Sprintf(hubAgentFormat, version, cl)}
+}
+
 // doJSONPost sends a POST request with JSON body to a single endpoint and decodes the JSON response.
 // Response body is always drained/closed before returning so keep-alive connections can be reused.
-func (s *QuotaService) doJSONPost(ctx context.Context, endpoint, accessToken string, reqBody []byte, out interface{}) error {
+func (s quotaRequest) doJSONPost(ctx context.Context, endpoint, accessToken string, reqBody []byte, consumer bool, out interface{}) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(reqBody))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", UserAgent)
+	req.Header.Set("User-Agent", s.userAgent)
+	if consumer {
+		req.Header.Set("X-Aicode-Account-Track", "consumer")
+	}
 
 	resp, err := s.HTTPClient.Do(req)
 	if err != nil {
@@ -243,6 +269,24 @@ func (s *QuotaService) doJSONPost(ctx context.Context, endpoint, accessToken str
 		return ErrUnauthorized
 	}
 	if resp.StatusCode == http.StatusForbidden {
+		var body struct {
+			Error struct {
+				Status, Reason, Message string
+				Details                 []struct{ Reason string }
+			}
+		}
+		if json.NewDecoder(io.LimitReader(resp.Body, 16<<10)).Decode(&body) == nil {
+			const mismatch = "SUBSCRIPTION_REQUIRED"
+			e := body.Error
+			if e.Status == mismatch || e.Reason == mismatch || strings.Contains(e.Message, mismatch) {
+				return errSubscriptionTrack
+			}
+			for _, d := range e.Details {
+				if d.Reason == mismatch {
+					return errSubscriptionTrack
+				}
+			}
+		}
 		return ErrForbidden
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -289,11 +333,11 @@ func combineTierFields(t *Tier) string {
 
 // FetchProjectAndTier calls loadCodeAssist across fallback endpoints.
 func (s *QuotaService) FetchProjectAndTier(ctx context.Context, accessToken string) (projectID string, tier string, err error) {
-	projectID, tier, _, err = s.fetchProjectAndTier(ctx, accessToken)
+	projectID, tier, _, err = s.request().fetchProjectAndTier(ctx, accessToken, false)
 	return projectID, tier, err
 }
 
-func (s *QuotaService) fetchProjectAndTier(ctx context.Context, accessToken string) (projectID string, tier string, workingHost string, err error) {
+func (s quotaRequest) fetchProjectAndTier(ctx context.Context, accessToken string, consumer bool) (projectID string, tier string, workingHost string, err error) {
 	meta := map[string]interface{}{
 		"metadata": map[string]string{
 			"ideType": "ANTIGRAVITY",
@@ -310,7 +354,7 @@ func (s *QuotaService) fetchProjectAndTier(ctx context.Context, accessToken stri
 		}
 		attemptCtx, cancel := s.attemptContext(ctx, i < len(endpoints)-1)
 		var loadResp LoadProjectResponse
-		err := s.doJSONPost(attemptCtx, ep, accessToken, reqBody, &loadResp)
+		err := s.doJSONPost(attemptCtx, ep, accessToken, reqBody, consumer, &loadResp)
 		cancel()
 		if err != nil {
 			if errors.Is(err, ErrUnauthorized) || errors.Is(err, ErrForbidden) {
@@ -345,10 +389,10 @@ func (s *QuotaService) fetchProjectAndTier(ctx context.Context, accessToken stri
 
 // FetchAvailableModels calls fetchAvailableModels across fallback endpoints.
 func (s *QuotaService) FetchAvailableModels(ctx context.Context, accessToken string, projectID string) (*RawQuotaResponse, error) {
-	return s.fetchAvailableModels(ctx, accessToken, projectID, "")
+	return s.request().fetchAvailableModels(ctx, accessToken, projectID, "")
 }
 
-func (s *QuotaService) fetchAvailableModels(ctx context.Context, accessToken string, projectID string, hintHost string) (*RawQuotaResponse, error) {
+func (s quotaRequest) fetchAvailableModels(ctx context.Context, accessToken string, projectID string, hintHost string) (*RawQuotaResponse, error) {
 	payload := map[string]interface{}{}
 	if projectID != "" {
 		payload["project"] = projectID
@@ -364,7 +408,7 @@ func (s *QuotaService) fetchAvailableModels(ctx context.Context, accessToken str
 		}
 		attemptCtx, cancel := s.attemptContext(ctx, i < len(endpoints)-1)
 		var rawResp RawQuotaResponse
-		err := s.doJSONPost(attemptCtx, ep, accessToken, reqBody, &rawResp)
+		err := s.doJSONPost(attemptCtx, ep, accessToken, reqBody, projectID == consumerProject, &rawResp)
 		cancel()
 		if err != nil {
 			if errors.Is(err, ErrUnauthorized) || errors.Is(err, ErrForbidden) {
@@ -383,10 +427,10 @@ func (s *QuotaService) fetchAvailableModels(ctx context.Context, accessToken str
 
 // FetchQuotaSummary calls retrieveUserQuotaSummary across fallback endpoints.
 func (s *QuotaService) FetchQuotaSummary(ctx context.Context, accessToken string, projectID string) ([]storage.QuotaGroup, error) {
-	return s.fetchQuotaSummary(ctx, accessToken, projectID, "")
+	return s.request().fetchQuotaSummary(ctx, accessToken, projectID, "", false)
 }
 
-func (s *QuotaService) fetchQuotaSummary(ctx context.Context, accessToken string, projectID string, hintHost string) ([]storage.QuotaGroup, error) {
+func (s quotaRequest) fetchQuotaSummary(ctx context.Context, accessToken string, projectID string, hintHost string, expectDual bool) ([]storage.QuotaGroup, error) {
 	payload := map[string]interface{}{}
 	if projectID != "" {
 		payload["project"] = projectID
@@ -394,6 +438,8 @@ func (s *QuotaService) fetchQuotaSummary(ctx context.Context, accessToken string
 	reqBody, _ := json.Marshal(payload)
 
 	endpoints := s.orderedEndpoints("summary", s.QuotaSummaryEndpoints, hintHost)
+	consumer := projectID == consumerProject
+	var partial []storage.QuotaGroup
 	var lastErr error
 	for i, ep := range endpoints {
 		if ctx.Err() != nil {
@@ -402,17 +448,22 @@ func (s *QuotaService) fetchQuotaSummary(ctx context.Context, accessToken string
 		}
 		attemptCtx, cancel := s.attemptContext(ctx, i < len(endpoints)-1)
 		var rawSummary RawQuotaSummaryResponse
-		err := s.doJSONPost(attemptCtx, ep, accessToken, reqBody, &rawSummary)
+		err := s.doJSONPost(attemptCtx, ep, accessToken, reqBody, consumer, &rawSummary)
+		if !consumer && errors.Is(err, errSubscriptionTrack) {
+			consumer = true
+			err = s.doJSONPost(attemptCtx, ep, accessToken, reqBody, true, &rawSummary)
+		}
 		cancel()
 		if err != nil {
+			if partial != nil && !errors.Is(err, ErrUnauthorized) {
+				return partial, nil
+			}
 			if errors.Is(err, ErrUnauthorized) || errors.Is(err, ErrForbidden) {
 				return nil, err
 			}
 			lastErr = err
 			continue
 		}
-
-		s.recordSuccessfulEndpoint("summary", ep)
 
 		groups := make([]storage.QuotaGroup, 0, len(rawSummary.Groups))
 		for _, g := range rawSummary.Groups {
@@ -424,6 +475,9 @@ func (s *QuotaService) fetchQuotaSummary(ctx context.Context, accessToken string
 					fraction = *b.RemainingFraction
 				} else if b.ResetTime == "" && (b.BucketID == "" || b.Window == "") {
 					continue
+				}
+				if (b.BucketID == "gemini-5h" || b.BucketID == "gemini-weekly") && !strings.Contains(strings.ToLower(g.DisplayName), "gemini") {
+					g.DisplayName = "Gemini Models"
 				}
 				buckets = append(buckets, storage.QuotaBucket{
 					BucketID:          b.BucketID,
@@ -440,35 +494,72 @@ func (s *QuotaService) fetchQuotaSummary(ctx context.Context, accessToken string
 				Buckets:     buckets,
 			})
 		}
+		// Some endpoints return HTTP 200 with only the third-party pool.
+		// Check one alternative for personal Pro accounts before using the model fallback.
+		if expectDual && consumer && !hasGeminiWindows(groups) {
+			if partial != nil {
+				return partial, nil
+			}
+			if i+1 < len(endpoints) {
+				partial = groups
+				continue
+			}
+		}
+		s.recordSuccessfulEndpoint("summary", ep)
 		return groups, nil
 	}
 
+	if partial != nil {
+		return partial, nil
+	}
 	return nil, fmt.Errorf("all retrieveUserQuotaSummary endpoints failed: %w", lastErr)
 }
 
 // FetchCompleteQuota queries loadCodeAssist, and then concurrently queries
 // retrieveUserQuotaSummary and fetchAvailableModels to synthesize a complete QuotaSnapshot.
 func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken string, lastSnapshot *storage.QuotaSnapshot) (storage.QuotaSnapshot, error) {
+	return s.FetchAccountQuota(ctx, accessToken, lastSnapshot, "", false)
+}
+
+// FetchAccountQuota keeps project selection local to one account, even in concurrent batches.
+func (s *QuotaService) FetchAccountQuota(ctx context.Context, accessToken string, lastSnapshot *storage.QuotaSnapshot, cachedProject string, personal bool) (storage.QuotaSnapshot, error) {
 	nowStr := time.Now().UTC().Format(time.RFC3339)
 
 	// 1. Fetch project ID and tier
-	projectID, tier, workingHost, err := s.fetchProjectAndTier(ctx, accessToken)
+	if lastSnapshot != nil && lastSnapshot.ProjectID != "" {
+		cachedProject = lastSnapshot.ProjectID
+	}
+	consumer := cachedProject == consumerProject || (cachedProject == "" && personal)
+	request := s.request()
+	projectID, tier, workingHost, err := request.fetchProjectAndTier(ctx, accessToken, consumer)
+	if projectID == "" {
+		projectID = cachedProject
+		if projectID == "" && personal {
+			projectID = consumerProject
+		}
+	}
+	failed := func(err error) (storage.QuotaSnapshot, error) {
+		snap := storage.QuotaSnapshot{ProjectID: projectID, SubscriptionTier: tier, RemainingPercentage: -1}
+		if lastSnapshot != nil && lastSnapshot.LastRefreshedAt != "" {
+			snap = *lastSnapshot
+		}
+		snap.ErrorMessage = "额度刷新失败，请稍后重试"
+		if errors.Is(err, ErrUnauthorized) {
+			snap.ErrorMessage = "账号授权已失效，请重新登录"
+		}
+		return snap, err
+	}
 	if err != nil {
 		if errors.Is(err, ErrUnauthorized) {
-			return storage.QuotaSnapshot{}, ErrUnauthorized
+			return failed(ErrUnauthorized)
 		}
 		if errors.Is(err, ErrForbidden) {
-			snap := storage.QuotaSnapshot{
-				SubscriptionTier:    "FREE",
-				RemainingPercentage: 0,
-				LastRefreshedAt:     nowStr,
-				IsForbidden:         true,
-				ErrorMessage:        "账号受限 (403 Forbidden)",
-			}
+			snap := storage.QuotaSnapshot{ProjectID: projectID, SubscriptionTier: "FREE", RemainingPercentage: -1}
 			if lastSnapshot != nil {
-				snap.Groups = lastSnapshot.Groups
-				snap.Models = lastSnapshot.Models
+				snap = *lastSnapshot
 			}
+			snap.IsForbidden = true
+			snap.ErrorMessage = "账号受限 (403 Forbidden)"
 			return snap, ErrForbidden
 		}
 		// If loadCodeAssist failed, use existing tier if present
@@ -494,14 +585,14 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		groups, summaryErr = s.fetchQuotaSummary(subCtx, accessToken, projectID, workingHost)
+		groups, summaryErr = request.fetchQuotaSummary(subCtx, accessToken, projectID, workingHost, tier == "PRO")
 		if errors.Is(summaryErr, ErrUnauthorized) {
 			subCancel()
 		}
 	}()
 	go func() {
 		defer wg.Done()
-		modelsResp, modelsErr = s.fetchAvailableModels(subCtx, accessToken, projectID, workingHost)
+		modelsResp, modelsErr = request.fetchAvailableModels(subCtx, accessToken, projectID, workingHost)
 		if errors.Is(modelsErr, ErrUnauthorized) {
 			subCancel()
 		}
@@ -509,27 +600,23 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 	wg.Wait()
 
 	if errors.Is(summaryErr, ErrUnauthorized) || errors.Is(modelsErr, ErrUnauthorized) {
-		return storage.QuotaSnapshot{}, ErrUnauthorized
+		return failed(ErrUnauthorized)
 	}
 
-	if summaryErr != nil && modelsErr != nil {
-		// Both failed: preserve last snapshot if available
-		if lastSnapshot != nil {
-			retained := *lastSnapshot
-			retained.ErrorMessage = fmt.Sprintf("额度刷新失败: %v", modelsErr)
-			return retained, modelsErr
-		}
-		return storage.QuotaSnapshot{
-			SubscriptionTier:    tier,
-			RemainingPercentage: -1,
-			LastRefreshedAt:     nowStr,
-			ErrorMessage:        fmt.Sprintf("额度接口连接失败: %v", modelsErr),
-		}, modelsErr
+	if summaryErr != nil && (modelsErr != nil || (lastSnapshot != nil && len(lastSnapshot.Groups) > 0)) {
+		return failed(summaryErr)
+	}
+	// A model-only response cannot replace a previously confirmed pair of windows.
+	if lastSnapshot != nil && lastSnapshot.SubscriptionTier == tier && hasGeminiWindows(lastSnapshot.Groups) && !hasGeminiWindows(groups) {
+		snap := *lastSnapshot
+		snap.ErrorMessage = "Gemini 分组额度不完整，已保留上次刷新结果"
+		return snap, errors.New(snap.ErrorMessage)
 	}
 
 	// 4. Parse models
 	parsedModels := make([]storage.ModelQuota, 0)
 	var gemini *storage.QuotaBucket
+	hasModelQuota := false
 	if modelsResp != nil && modelsResp.Models != nil {
 		for name, m := range modelsResp.Models {
 			nameLower := strings.ToLower(name)
@@ -548,6 +635,7 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 					fraction = new(float64)
 				}
 				if fraction != nil {
+					hasModelQuota = true
 					p := int(math.Round(*fraction * 100))
 					modelPct = &p
 					gemini = selectGeminiQuota(gemini, nameLower, *fraction, modelReset)
@@ -619,8 +707,15 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 
 	// 5. Compute account-level aggregate remaining percentage and reset time
 	accountPct, accountReset := calculateAggregateQuota(groups, parsedModels)
+	if accountPct < 0 || (!hasModelQuota && len(groups) == 0) {
+		return failed(errors.New("未返回可用额度"))
+	}
+	if modelsErr != nil && lastSnapshot != nil {
+		parsedModels = lastSnapshot.Models
+	}
 
 	snapshot := storage.QuotaSnapshot{
+		ProjectID:           projectID,
 		SubscriptionTier:    tier,
 		RemainingPercentage: accountPct,
 		ResetTime:           accountReset,
@@ -629,8 +724,28 @@ func (s *QuotaService) FetchCompleteQuota(ctx context.Context, accessToken strin
 		Models:              parsedModels,
 		IsForbidden:         false,
 	}
+	if summaryErr != nil {
+		snapshot.ErrorMessage = "分组额度暂不可用，仅显示模型额度"
+	}
 
 	return snapshot, nil
+}
+
+func hasGeminiWindows(groups []storage.QuotaGroup) bool {
+	for _, g := range groups {
+		if !strings.Contains(strings.ToLower(g.DisplayName), "gemini") {
+			continue
+		}
+		var five, week bool
+		for _, b := range g.Buckets {
+			five = five || b.Window == "5h" || b.BucketID == "gemini-5h"
+			week = week || b.Window == "weekly" || b.Window == "7d" || b.BucketID == "gemini-weekly"
+		}
+		if five && week {
+			return true
+		}
+	}
+	return false
 }
 
 // Use the most restrictive Gemini text model. For tied values prefer the first

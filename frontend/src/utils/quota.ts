@@ -123,7 +123,7 @@ export function formatResetDisplay(
 export function formatBucketLabel(label?: string): string {
   if (!label) return '配额窗口';
   const lower = label.toLowerCase();
-  if (lower.includes('weekly')) return '周限额 (Weekly)';
+  if (lower.includes('week') || lower === '7d') return '周限额 (Weekly)';
   if (lower.includes('five hour') || lower.includes('5 hour') || lower.includes('5h')) {
     return '5 小时限额 (5h)';
   }
