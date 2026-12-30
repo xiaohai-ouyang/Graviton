@@ -268,3 +268,111 @@ func TestPortConflictAndOverview_FocusedOnImportedProjects(t *testing.T) {
 		assert.Equal(t, os.Getpid(), entry.ExternalClash.PID)
 	}
 }
+
+func TestPortOverview_SameProjectNotStaticClashAndCompositeDedup(t *testing.T) {
+	app := newTestApp(t)
+
+	// Pick 4 free local ports so external listeners on the host machine never flake ConflictCount.
+	webPort := envmgr.FindAvailablePort(41000)
+	nodePort := envmgr.FindAvailablePort(webPort + 1)
+	pyPort := envmgr.FindAvailablePort(nodePort + 1)
+	extraPort := envmgr.FindAvailablePort(pyPort + 1)
+
+	initial := []storage.ProjectRecord{
+		{
+			ID:   "p-dobot",
+			Name: "DobotWeb",
+			Path: `F:\DobotWeb`,
+			Commands: []storage.ProjectCommand{
+				{ID: "c-all", Name: "启动全部开发", Command: "npm run dev", Category: "dev", Pinned: true, Source: "ai", ExpectedPorts: []int{webPort, nodePort, pyPort, extraPort}},
+				{ID: "c-web", Name: "启动 Web 前端", Command: "npm run dev:web", Category: "dev", Pinned: true, Source: "ai", ExpectedPort: webPort},
+				{ID: "c-node", Name: "启动 Node 后端", Command: "npm run dev:node", Category: "dev", Pinned: true, Source: "ai", ExpectedPort: nodePort},
+				{ID: "c-py", Name: "启动 Python 后端", Command: `.\.venv\Scripts\python.exe app.py`, Category: "dev", Pinned: true, Source: "ai", ExpectedPort: pyPort},
+			},
+		},
+	}
+	require.NoError(t, app.storageMgr.SaveProjects(initial))
+
+	overview, err := app.GetProjectPortOverview()
+	require.NoError(t, err)
+	// web/node/py ports are covered by single-service commands; composite contributes only unique extraPort when idle.
+	require.Len(t, overview.Entries, 4)
+	assert.Equal(t, 0, overview.ConflictCount)
+	seenPorts := make(map[int]string)
+	for _, entry := range overview.Entries {
+		assert.False(t, entry.StaticClash, "same-project commands should not trigger static clash on port %d", entry.Port)
+		seenPorts[entry.Port] = entry.CommandID
+	}
+	assert.Equal(t, "c-web", seenPorts[webPort])
+	assert.Equal(t, "c-node", seenPorts[nodePort])
+	assert.Equal(t, "c-py", seenPorts[pyPort])
+	assert.Equal(t, "c-all", seenPorts[extraPort])
+
+	// Add a second project sharing pyPort: cross-project static clash MUST trigger only on pyPort.
+	initial = append(initial, storage.ProjectRecord{
+		ID:   "p-other",
+		Name: "OtherAPI",
+		Path: `F:\OtherAPI`,
+		Commands: []storage.ProjectCommand{
+			{ID: "c-other-py", Name: "启动服务", Command: "python app.py", Category: "dev", Pinned: true, Source: "rule", ExpectedPort: pyPort},
+		},
+	})
+	require.NoError(t, app.storageMgr.SaveProjects(initial))
+
+	overview2, err := app.GetProjectPortOverview()
+	require.NoError(t, err)
+	assert.Equal(t, 1, overview2.ConflictCount)
+	for _, entry := range overview2.Entries {
+		if entry.Port == pyPort {
+			assert.True(t, entry.StaticClash)
+		} else {
+			assert.False(t, entry.StaticClash)
+		}
+	}
+}
+
+func TestCheckCommandPortConflict_MultiPortDetectsAllOccupants(t *testing.T) {
+	app := newTestApp(t)
+
+	lnA, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer lnA.Close()
+	portA := lnA.Addr().(*net.TCPAddr).Port
+
+	lnB, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer lnB.Close()
+	portB := lnB.Addr().(*net.TCPAddr).Port
+
+	freePort := envmgr.FindAvailablePort(portB + 10)
+
+	initial := []storage.ProjectRecord{
+		{
+			ID:   "p-multi",
+			Name: "MultiApp",
+			Path: `F:\MultiApp`,
+			Commands: []storage.ProjectCommand{
+				{ID: "c-all", Name: "启动全部开发", Command: "npm run dev", Category: "dev", Pinned: true, Source: "ai", ExpectedPorts: []int{portA, freePort, portB}},
+			},
+		},
+	}
+	require.NoError(t, app.storageMgr.SaveProjects(initial))
+
+	// SaveProjectCommand validates multi-port arrays too
+	_, err = app.SaveProjectCommand("p-multi", storage.ProjectCommand{
+		Name:          "Bad MultiPort",
+		Command:       "echo hi",
+		ExpectedPorts: []int{5000, 70000},
+	})
+	assert.Error(t, err)
+
+	check, err := app.CheckCommandPortConflict("p-multi", "c-all")
+	require.NoError(t, err)
+	assert.True(t, check.HasConflict)
+	assert.True(t, check.IsMultiPort)
+	require.Len(t, check.Conflicts, 2)
+	assert.Equal(t, portA, check.Conflicts[0].Port)
+	assert.Equal(t, portB, check.Conflicts[1].Port)
+	assert.Equal(t, portA, check.Port)
+	require.NotNil(t, check.Occupant)
+}
