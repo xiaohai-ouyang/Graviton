@@ -51,6 +51,10 @@ func (a *App) RefreshDeepSeekAccount(id string) (*deepseek.AccountDisplay, error
 	}
 
 	a.mu.Lock()
+	if a.deepseekRefreshingAll || a.deepseekRefreshingIDs[id] {
+		a.mu.Unlock()
+		return nil, appservice.NewAppError("BUSY", "正在刷新账号，请稍候")
+	}
 	if a.deepseekRefreshingIDs == nil {
 		a.deepseekRefreshingIDs = make(map[string]bool)
 	}
@@ -72,20 +76,24 @@ func (a *App) RefreshDeepSeekAccount(id string) (*deepseek.AccountDisplay, error
 
 // RefreshAllDeepSeekAccounts refreshes balances for all stored DeepSeek accounts concurrently.
 func (a *App) RefreshAllDeepSeekAccounts() ([]deepseek.BatchRefreshResult, error) {
+	return a.refreshDeepSeekAccounts(nil)
+}
+
+func (a *App) refreshDeepSeekAccounts(ids map[string]bool) ([]deepseek.BatchRefreshResult, error) {
 	if a.deepseekSvc == nil {
 		return []deepseek.BatchRefreshResult{}, nil
 	}
 
 	a.mu.Lock()
-	if a.deepseekRefreshingAll {
+	if a.deepseekRefreshingAll || len(a.deepseekRefreshingIDs) > 0 {
 		a.mu.Unlock()
 		return nil, appservice.NewAppError("BUSY", "正在刷新全部 DeepSeek 账号，请稍候")
 	}
 	a.deepseekRefreshingAll = true
 	a.mu.Unlock()
 
-	res, err := a.deepseekSvc.RefreshAllAccounts(func(item deepseek.BatchRefreshResult) {
-		if a.ctx != nil && !a.isWidget {
+	res, err := a.deepseekSvc.RefreshAccounts(ids, func(item deepseek.BatchRefreshResult) {
+		if ids == nil && a.ctx != nil && !a.isWidget {
 			runtime.EventsEmit(a.ctx, "deepseek:quota_progress", item)
 		}
 	})

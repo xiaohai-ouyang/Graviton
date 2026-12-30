@@ -51,6 +51,10 @@ func (a *App) RefreshMiniMaxAccount(id string) (*minimax.AccountDisplay, error) 
 	}
 
 	a.mu.Lock()
+	if a.minimaxRefreshingAll || a.minimaxRefreshingIDs[id] {
+		a.mu.Unlock()
+		return nil, appservice.NewAppError("BUSY", "正在刷新账号，请稍候")
+	}
 	if a.minimaxRefreshingIDs == nil {
 		a.minimaxRefreshingIDs = make(map[string]bool)
 	}
@@ -72,20 +76,24 @@ func (a *App) RefreshMiniMaxAccount(id string) (*minimax.AccountDisplay, error) 
 
 // RefreshAllMiniMaxAccounts refreshes M Plan quotas for all stored MiniMax accounts concurrently.
 func (a *App) RefreshAllMiniMaxAccounts() ([]minimax.BatchRefreshResult, error) {
+	return a.refreshMiniMaxAccounts(nil)
+}
+
+func (a *App) refreshMiniMaxAccounts(ids map[string]bool) ([]minimax.BatchRefreshResult, error) {
 	if a.minimaxSvc == nil {
 		return []minimax.BatchRefreshResult{}, nil
 	}
 
 	a.mu.Lock()
-	if a.minimaxRefreshingAll {
+	if a.minimaxRefreshingAll || len(a.minimaxRefreshingIDs) > 0 {
 		a.mu.Unlock()
 		return nil, appservice.NewAppError("BUSY", "正在刷新全部 MiniMax 账号，请稍候")
 	}
 	a.minimaxRefreshingAll = true
 	a.mu.Unlock()
 
-	res, err := a.minimaxSvc.RefreshAllAccounts(func(item minimax.BatchRefreshResult) {
-		if a.ctx != nil && !a.isWidget {
+	res, err := a.minimaxSvc.RefreshAccounts(ids, func(item minimax.BatchRefreshResult) {
+		if ids == nil && a.ctx != nil && !a.isWidget {
 			runtime.EventsEmit(a.ctx, "minimax:quota_progress", item)
 		}
 	})

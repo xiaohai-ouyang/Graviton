@@ -55,6 +55,10 @@ func (a *App) RefreshQianwenAccount(id string) (*qianwen.AccountDisplay, error) 
 	}
 
 	a.mu.Lock()
+	if a.qianwenRefreshingAll || a.qianwenRefreshingIDs[id] {
+		a.mu.Unlock()
+		return nil, appservice.NewAppError("BUSY", "正在刷新账号，请稍候")
+	}
 	if a.qianwenRefreshingIDs == nil {
 		a.qianwenRefreshingIDs = make(map[string]bool)
 	}
@@ -76,20 +80,24 @@ func (a *App) RefreshQianwenAccount(id string) (*qianwen.AccountDisplay, error) 
 
 // RefreshAllQianwenAccounts refreshes Token Plan usage for all stored Qianwen accounts concurrently.
 func (a *App) RefreshAllQianwenAccounts() ([]qianwen.BatchRefreshResult, error) {
+	return a.refreshQianwenAccounts(nil)
+}
+
+func (a *App) refreshQianwenAccounts(ids map[string]bool) ([]qianwen.BatchRefreshResult, error) {
 	if a.qianwenSvc == nil {
 		return []qianwen.BatchRefreshResult{}, nil
 	}
 
 	a.mu.Lock()
-	if a.qianwenRefreshingAll {
+	if a.qianwenRefreshingAll || len(a.qianwenRefreshingIDs) > 0 {
 		a.mu.Unlock()
 		return nil, appservice.NewAppError("BUSY", "正在刷新全部千问账号，请稍候")
 	}
 	a.qianwenRefreshingAll = true
 	a.mu.Unlock()
 
-	res, err := a.qianwenSvc.RefreshAllAccounts(func(item qianwen.BatchRefreshResult) {
-		if a.ctx != nil && !a.isWidget {
+	res, err := a.qianwenSvc.RefreshAccounts(ids, func(item qianwen.BatchRefreshResult) {
+		if ids == nil && a.ctx != nil && !a.isWidget {
 			runtime.EventsEmit(a.ctx, "qianwen:quota_progress", item)
 		}
 	})

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -393,6 +394,11 @@ func (s *Service) RefreshAccount(accountID string) (*AccountDisplay, error) {
 
 // RefreshAllAccounts refreshes all stored Qianwen accounts concurrently with bounded workers.
 func (s *Service) RefreshAllAccounts(onProgress func(BatchRefreshResult)) ([]BatchRefreshResult, error) {
+	return s.RefreshAccounts(nil, onProgress)
+}
+
+// RefreshAccounts restricts batch work to the selected IDs. A nil selection includes all accounts.
+func (s *Service) RefreshAccounts(ids map[string]bool, onProgress func(BatchRefreshResult)) ([]BatchRefreshResult, error) {
 	if !s.opLock.TryLock() {
 		return nil, errors.New("[BUSY] 正在操作千问账号，请稍候")
 	}
@@ -406,6 +412,9 @@ func (s *Service) RefreshAllAccounts(onProgress func(BatchRefreshResult)) ([]Bat
 	s.opLock.Unlock()
 	if err != nil {
 		return nil, fmt.Errorf("[STORAGE_ERROR] 读取千问账号失败: %w", err)
+	}
+	if ids != nil {
+		records = slices.DeleteFunc(records, func(r storage.QianwenAccountRecord) bool { return !ids[r.ID] })
 	}
 	if len(records) == 0 {
 		return []BatchRefreshResult{}, nil

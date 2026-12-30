@@ -15,6 +15,7 @@ import (
 	"graviton/internal/minimax"
 	"graviton/internal/qianwen"
 	"graviton/internal/storage"
+	"graviton/internal/telecom"
 	"graviton/internal/tray"
 	"graviton/internal/updater"
 	"graviton/internal/widget"
@@ -38,6 +39,7 @@ type App struct {
 	qianwenSvc  *qianwen.Service
 	deepseekSvc *deepseek.Service
 	minimaxSvc  *minimax.Service
+	telecomSvc  *telecom.Service
 	storageMgr  *storage.StorageManager
 
 	isWidget        bool
@@ -66,8 +68,11 @@ type App struct {
 	deepseekRefreshingIDs map[string]bool
 	minimaxRefreshingAll  bool
 	minimaxRefreshingIDs  map[string]bool
+	telecomRefreshingAll  bool
+	telecomRefreshingIDs  map[string]bool
 	lastUpdated           string
 	stopAuto              chan struct{}
+	quotaWake             chan string
 	quitting              bool
 }
 
@@ -81,6 +86,7 @@ func NewApp() *App {
 	qwSvc := qianwen.NewService(sm, nil, nil)
 	dsSvc := deepseek.NewService(sm, nil, nil)
 	mmSvc := minimax.NewService(sm, nil, nil)
+	telSvc := telecom.NewService(sm, nil)
 	theme := "light"
 	resetTimeFormat := "countdown"
 	widgetLocked := false
@@ -102,6 +108,7 @@ func NewApp() *App {
 		qianwenSvc:            qwSvc,
 		deepseekSvc:           dsSvc,
 		minimaxSvc:            mmSvc,
+		telecomSvc:            telSvc,
 		storageMgr:            sm,
 		theme:                 theme,
 		resetTimeFormat:       resetTimeFormat,
@@ -112,7 +119,9 @@ func NewApp() *App {
 		qianwenRefreshingIDs:  make(map[string]bool),
 		deepseekRefreshingIDs: make(map[string]bool),
 		minimaxRefreshingIDs:  make(map[string]bool),
+		telecomRefreshingIDs:  make(map[string]bool),
 		stopAuto:              make(chan struct{}),
+		quotaWake:             make(chan string, 8),
 	}
 }
 
@@ -186,6 +195,7 @@ func (a *App) startup(ctx context.Context) {
 	})
 
 	a.startAutoRefreshLoop()
+	a.startTelecomAutoRefreshLoop()
 	a.initUpdater()
 
 	if a.storageMgr != nil {
@@ -562,13 +572,13 @@ func (a *App) handleWidgetSwitch(id string) error {
 	return err
 }
 
-const autoRefreshInterval = 5 * time.Minute
+const telecomAutoRefreshInterval = 30 * time.Minute
 
-func (a *App) startAutoRefreshLoop() {
-	a.startAutoRefreshLoopWithInterval(autoRefreshInterval)
+func (a *App) startTelecomAutoRefreshLoop() {
+	a.startTelecomAutoRefreshLoopWithInterval(telecomAutoRefreshInterval)
 }
 
-func (a *App) startAutoRefreshLoopWithInterval(interval time.Duration) <-chan struct{} {
+func (a *App) startTelecomAutoRefreshLoopWithInterval(interval time.Duration) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -579,21 +589,9 @@ func (a *App) startAutoRefreshLoopWithInterval(interval time.Duration) <-chan st
 			case <-a.stopAuto:
 				return
 			case <-ticker.C:
-				// Antigravity quotas are refreshed manually on demand only to avoid
-				// periodic background calls to internal endpoints.
-				if a.qianwenSvc != nil {
-					if qwList, err := a.qianwenSvc.ListAccounts(); err == nil && len(qwList) > 0 {
-						_, _ = a.RefreshAllQianwenAccounts()
-					}
-				}
-				if a.deepseekSvc != nil {
-					if dsList, err := a.deepseekSvc.ListAccounts(); err == nil && len(dsList) > 0 {
-						_, _ = a.RefreshAllDeepSeekAccounts()
-					}
-				}
-				if a.minimaxSvc != nil {
-					if mmList, err := a.minimaxSvc.ListAccounts(); err == nil && len(mmList) > 0 {
-						_, _ = a.RefreshAllMiniMaxAccounts()
+				if a.telecomSvc != nil {
+					if list, err := a.telecomSvc.ListAccounts(); err == nil && len(list) > 0 {
+						a.refreshAllTelecomAccountsBackground()
 					}
 				}
 			}
@@ -666,6 +664,10 @@ func (a *App) ImportRefreshTokens(rawInput string) (*appservice.BatchImportResul
 // RefreshAccountQuota updates the quota for a specific account.
 func (a *App) RefreshAccountQuota(id string) (*appservice.AccountDisplay, error) {
 	a.mu.Lock()
+	if a.refreshingAll || a.refreshingIDs[id] {
+		a.mu.Unlock()
+		return nil, appservice.NewAppError("BUSY", "正在刷新账号，请稍候")
+	}
 	a.refreshingIDs[id] = true
 	a.mu.Unlock()
 	if a.widgetMgr != nil {
@@ -684,8 +686,12 @@ func (a *App) RefreshAccountQuota(id string) (*appservice.AccountDisplay, error)
 
 // RefreshAllQuotas updates quotas for all accounts concurrently and emits progress events.
 func (a *App) RefreshAllQuotas() ([]appservice.BatchRefreshResult, error) {
+	return a.refreshQuotas(nil)
+}
+
+func (a *App) refreshQuotas(ids map[string]bool) ([]appservice.BatchRefreshResult, error) {
 	a.mu.Lock()
-	if a.refreshingAll {
+	if a.refreshingAll || len(a.refreshingIDs) > 0 || len(a.switchingIDs) > 0 {
 		a.mu.Unlock()
 		return nil, appservice.NewAppError("BUSY", "正在刷新全部账号，请稍候")
 	}
@@ -695,8 +701,8 @@ func (a *App) RefreshAllQuotas() ([]appservice.BatchRefreshResult, error) {
 		a.widgetMgr.BroadcastState()
 	}
 
-	res, err := a.service.RefreshAllQuotasWithProgress(func(item appservice.BatchRefreshResult) {
-		if a.ctx != nil && !a.isWidget {
+	res, err := a.service.RefreshQuotas(ids, func(item appservice.BatchRefreshResult) {
+		if ids == nil && a.ctx != nil && !a.isWidget {
 			runtime.EventsEmit(a.ctx, "accounts:quota_progress", item)
 		}
 	})
@@ -709,8 +715,21 @@ func (a *App) RefreshAllQuotas() ([]appservice.BatchRefreshResult, error) {
 	return res, err
 }
 
-// SwitchAccount switches Antigravity active account.
+// SwitchAccount opens the account in the same environment as the desktop shortcut.
 func (a *App) SwitchAccount(id string) (*client.SwitchResult, error) {
+	res, err := a.runAccountSwitch(id, a.service.SwitchAccount)
+	if err == nil && res != nil && res.Success {
+		a.wakeQuotaRefresh(id)
+	}
+	return res, err
+}
+
+// OpenIsolatedEnvironment opens the selected account's separate user data directory.
+func (a *App) OpenIsolatedEnvironment(id string) (*client.SwitchResult, error) {
+	return a.runAccountSwitch(id, a.service.OpenIsolatedEnvironment)
+}
+
+func (a *App) runAccountSwitch(id string, run func(string) (*client.SwitchResult, error)) (*client.SwitchResult, error) {
 	a.mu.Lock()
 	a.switchingIDs[id] = true
 	a.mu.Unlock()
@@ -718,7 +737,7 @@ func (a *App) SwitchAccount(id string) (*client.SwitchResult, error) {
 		a.widgetMgr.BroadcastState()
 	}
 
-	res, err := a.service.SwitchAccount(id)
+	res, err := run(id)
 
 	a.mu.Lock()
 	delete(a.switchingIDs, id)
