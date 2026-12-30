@@ -156,6 +156,7 @@ theme = "dark"
 	sf, report, err := sm.LoadSettings()
 	require.NoError(t, err)
 	assert.Empty(t, report)
+	assert.Empty(t, sf.Palette)
 	assert.False(t, sf.AutoUpdateDisabled)
 	assert.Empty(t, sf.UpdateMirrorURL)
 	assert.Empty(t, sf.SkippedUpdateVersion)

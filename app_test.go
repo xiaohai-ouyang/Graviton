@@ -238,6 +238,33 @@ func TestRefreshAllMiniMaxAccounts_RejectsConcurrentRefresh(t *testing.T) {
 	app.mu.Unlock()
 }
 
+func TestSyncTheme(t *testing.T) {
+	app := newTestApp(t)
+	for _, tc := range []struct {
+		mode, palette, wantMode, wantPalette string
+	}{
+		{"dark", "dracula", "dark", "dracula"},
+		{"system", "default", "dark", "dracula"},
+		{"dark", "default", "dark", "default"},
+		{"light", "alucard", "light", "alucard"},
+		{"light", "dracula", "light", "default"},
+		{"dark", "alucard", "dark", "default"},
+		{"dark", "", "dark", "default"},
+		{"light", "unknown", "light", "default"},
+	} {
+		t.Run(tc.mode+"/"+tc.palette, func(t *testing.T) {
+			app.SyncTheme(tc.mode, tc.palette)
+			sf, _, err := app.storageMgr.LoadSettings()
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantMode, sf.Theme)
+			assert.Equal(t, tc.wantPalette, sf.Palette)
+			snapshot := app.buildStateSnapshot()
+			assert.Equal(t, sf.Theme, snapshot.Theme)
+			assert.Equal(t, sf.Palette, snapshot.Palette)
+		})
+	}
+}
+
 func TestSyncResetTimeFormat_PersistsAndValidates(t *testing.T) {
 	app := newTestApp(t)
 
