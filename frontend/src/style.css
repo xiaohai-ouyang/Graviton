@@ -107,6 +107,10 @@ html {
   color: var(--foreground);
 }
 
+html:not(.widget-mode) {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

@@ -225,7 +225,8 @@ const AppShell: React.FC = () => {
     <div className="flex min-h-screen bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
       <Sidebar />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Clip route translations without creating a new scroll container for sticky headers. */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-clip">
         <UpdateStatusBar />
         <AnimatedRoutes backgroundLocation={backgroundLocation} />
       </div>
