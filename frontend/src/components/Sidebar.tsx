@@ -11,10 +11,10 @@ import {
   Loader2,
   RotateCcw,
   Settings,
-  ShieldCheck,
   Signal,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import gravitonLogo from '../assets/images/graviton.png';
 import { CarrierLogo } from './CarrierLogo';
 import { ProviderLogo } from './ProviderLogo';
 import { ThemeToggle } from './ThemeToggle';
@@ -170,9 +170,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'justify-center' : 'w-full'
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-action text-action-foreground shadow-xs">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <img src={gravitonLogo} alt="" draggable={false} className="h-9 w-9 shrink-0" />
           {!collapsed && (
             <div className="min-w-0">
               <h1 className="truncate text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
