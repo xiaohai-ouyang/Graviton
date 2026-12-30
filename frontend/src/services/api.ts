@@ -35,6 +35,7 @@ import {
   TelecomSliderPoint,
   TelecomSMSRequestResult,
   UpdateState,
+  WindowColors,
   ApiError,
 } from '../types';
 
@@ -243,9 +244,9 @@ export const api = {
     }
   },
 
-  async syncTheme(theme: ResolvedTheme, palette: Palette): Promise<void> {
+  async syncTheme(theme: ResolvedTheme, palette: Palette, colors: WindowColors): Promise<void> {
     try {
-      await WailsApp.SyncTheme(theme, palette);
+      await WailsApp.SyncTheme(theme, palette, colors);
     } catch {
       // Ignore in widget mode or startup
     }

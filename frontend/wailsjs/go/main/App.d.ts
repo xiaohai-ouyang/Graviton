@@ -211,7 +211,7 @@ export function SwitchAccount(arg1:string):Promise<client.SwitchResult>;
 
 export function SyncResetTimeFormat(arg1:string):Promise<void>;
 
-export function SyncTheme(arg1:string,arg2:string):Promise<void>;
+export function SyncTheme(arg1:string,arg2:string,arg3:main.WindowColors):Promise<void>;
 
 export function TestAIConfig(arg1:envmgr.AIConfig):Promise<void>;
 

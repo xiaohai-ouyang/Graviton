@@ -86,6 +86,18 @@ func findWindowByTitle(title string) uintptr {
 	return hwnd
 }
 
+// SetWindowCaptionColors applies COLORREF values on Windows 11. Older Windows
+// versions keep the light/dark title bar selected by Wails.
+func SetWindowCaptionColors(title string, background, foreground int32) {
+	hwnd := windows.HWND(findWindowByTitle(title))
+	var pid uint32
+	if _, err := windows.GetWindowThreadProcessId(hwnd, &pid); err != nil || pid != windows.GetCurrentProcessId() {
+		return
+	}
+	_ = windows.DwmSetWindowAttribute(hwnd, windows.DWMWA_CAPTION_COLOR, unsafe.Pointer(&background), uint32(unsafe.Sizeof(background)))
+	_ = windows.DwmSetWindowAttribute(hwnd, windows.DWMWA_TEXT_COLOR, unsafe.Pointer(&foreground), uint32(unsafe.Sizeof(foreground)))
+}
+
 // ConfigureWidgetWindow strips native caption/sysmenu buttons and applies WS_EX_TOOLWINDOW
 // so the floating widget stays hidden from taskbar/Alt-Tab without a native [x] button.
 func ConfigureWidgetWindow(title string) {

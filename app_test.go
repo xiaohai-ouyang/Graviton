@@ -238,6 +238,12 @@ func TestRefreshAllMiniMaxAccounts_RejectsConcurrentRefresh(t *testing.T) {
 	app.mu.Unlock()
 }
 
+func TestCaptionColor(t *testing.T) {
+	assert.Equal(t, int32(0x362a28), captionColor("rgb(40, 42, 54)"))
+	assert.Equal(t, int32(0xffffff), captionColor("rgb(255, 255, 255)"))
+	assert.Equal(t, int32(-1), captionColor(""))
+}
+
 func TestSyncTheme(t *testing.T) {
 	app := newTestApp(t)
 	for _, tc := range []struct {
@@ -262,7 +268,7 @@ func TestSyncTheme(t *testing.T) {
 		{"light", "unknown", "light", "default"},
 	} {
 		t.Run(tc.mode+"/"+tc.palette, func(t *testing.T) {
-			app.SyncTheme(tc.mode, tc.palette)
+			app.SyncTheme(tc.mode, tc.palette, WindowColors{})
 			sf, _, err := app.storageMgr.LoadSettings()
 			require.NoError(t, err)
 			assert.Equal(t, tc.wantMode, sf.Theme)

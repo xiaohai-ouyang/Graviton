@@ -20,6 +20,7 @@ import (
 	"graviton/internal/updater"
 	"graviton/internal/widget"
 
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -434,8 +435,22 @@ func paletteForTheme(theme, palette string) string {
 	return "default"
 }
 
-// SyncTheme caches the resolved appearance for widget startup and broadcasts changes.
-func (a *App) SyncTheme(theme, palette string) {
+// WindowColors holds the computed CSS colors of the main window.
+type WindowColors struct {
+	Background string `json:"background"`
+	Foreground string `json:"foreground"`
+}
+
+func captionColor(css string) int32 {
+	var r, g, b uint8
+	if _, err := fmt.Sscanf(css, "rgb(%d, %d, %d)", &r, &g, &b); err != nil {
+		return -1 // DWMWA_COLOR_DEFAULT
+	}
+	return windows.RGB(r, g, b)
+}
+
+// SyncTheme updates the native title bar and shares the resolved appearance with the widget.
+func (a *App) SyncTheme(theme, palette string, colors WindowColors) {
 	if theme != "dark" && theme != "light" {
 		return
 	}
@@ -443,6 +458,15 @@ func (a *App) SyncTheme(theme, palette string) {
 	a.mu.Lock()
 	a.theme, a.palette = theme, palette
 	a.mu.Unlock()
+
+	if a.ctx != nil && !a.isWidget {
+		if theme == "dark" {
+			runtime.WindowSetDarkTheme(a.ctx)
+		} else {
+			runtime.WindowSetLightTheme(a.ctx)
+		}
+		widget.SetWindowCaptionColors(a.mainWindowTitle(), captionColor(colors.Background), captionColor(colors.Foreground))
+	}
 
 	if a.storageMgr != nil {
 		if sf, _, err := a.storageMgr.LoadSettings(); err == nil {

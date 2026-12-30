@@ -1,7 +1,8 @@
-import { appservice, buildinfo, client, deepseek, envmgr, minimax, qianwen, storage, telecom, updater } from '../../wailsjs/go/models';
+import { appservice, buildinfo, client, deepseek, envmgr, main, minimax, qianwen, storage, telecom, updater } from '../../wailsjs/go/models';
 
 export type ResolvedTheme = 'light' | 'dark';
 export type Theme = 'system' | ResolvedTheme;
+export type WindowColors = main.WindowColors;
 export type Palette =
   | 'default' | 'dracula' | 'alucard'
   | 'github-light' | 'github-dark' | 'github-dark-dimmed'

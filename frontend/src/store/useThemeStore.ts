@@ -45,7 +45,11 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     const next = resolve(theme);
     applyAppearance(next.resolvedTheme, next.palette);
     set(next);
-    void api.syncTheme(next.resolvedTheme, next.palette);
+    const style = getComputedStyle(document.documentElement);
+    void api.syncTheme(next.resolvedTheme, next.palette, {
+      background: style.backgroundColor,
+      foreground: style.color,
+    });
   }
 
   return {

@@ -398,8 +398,8 @@ export function SyncResetTimeFormat(arg1) {
   return window['go']['main']['App']['SyncResetTimeFormat'](arg1);
 }
 
-export function SyncTheme(arg1, arg2) {
-  return window['go']['main']['App']['SyncTheme'](arg1, arg2);
+export function SyncTheme(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SyncTheme'](arg1, arg2, arg3);
 }
 
 export function TestAIConfig(arg1) {

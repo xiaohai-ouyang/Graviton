@@ -695,6 +695,20 @@ export namespace main {
 	        this.hasPos = source["hasPos"];
 	    }
 	}
+	export class WindowColors {
+	    background: string;
+	    foreground: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new WindowColors(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.background = source["background"];
+	        this.foreground = source["foreground"];
+	    }
+	}
 
 }
 

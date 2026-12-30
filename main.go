@@ -34,6 +34,10 @@ func parseWidgetArgs(args []string) (isWidget bool, port int, token string) {
 	return isWidget, port, token
 }
 
+func (a *App) mainWindowTitle() string {
+	return a.GetAppInfo().WindowTitle("Graviton")
+}
+
 func main() {
 	if isWidget, port, token := parseWidgetArgs(os.Args[1:]); isWidget {
 		widgetApp := NewWidgetApp(port, token)
@@ -70,11 +74,14 @@ func main() {
 
 	// Create an instance of the app structure
 	app := NewApp()
-	windowTitle := app.GetAppInfo().WindowTitle("Graviton")
+	windowTheme := windows.Light
+	if app.theme == "dark" {
+		windowTheme = windows.Dark
+	}
 
 	// Create application with options
 	err := wails.Run(&options.App{
-		Title:             windowTitle,
+		Title:             app.mainWindowTitle(),
 		Width:             1000,
 		Height:            720,
 		MinWidth:          760,
@@ -105,7 +112,7 @@ func main() {
 			WebviewIsTransparent: false,
 			WindowIsTranslucent:  false,
 			DisableWindowIcon:    false,
-			Theme:                windows.SystemDefault,
+			Theme:                windowTheme,
 		},
 	})
 
