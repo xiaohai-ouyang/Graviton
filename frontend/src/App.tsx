@@ -43,10 +43,7 @@ import { UpdateModal } from './components/UpdateModal';
 import { UpdateStatusBar } from './components/UpdateStatusBar';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { OverviewPage } from './pages/OverviewPage';
-import { QuotaPage } from './pages/QuotaPage';
-import { QianwenQuotaPage } from './pages/QianwenQuotaPage';
-import { DeepSeekQuotaPage } from './pages/DeepSeekQuotaPage';
-import { MiniMaxQuotaPage } from './pages/MiniMaxQuotaPage';
+import { ProviderQuotaPage } from './pages/ProviderQuotaPage';
 import { TelecomTrafficPage } from './pages/TelecomTrafficPage';
 import { EnvironmentPage } from './pages/EnvironmentPage';
 import { isEmptyTrafficPath, resolveSafeTrafficFallback } from './utils/telecom';
@@ -115,10 +112,7 @@ const AnimatedRoutes: React.FC<AnimatedRoutesProps> = ({ backgroundLocation }) =
           <Route path="/" element={<Navigate to="/overview" replace />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/quota" element={<QuotaIndexRedirect />} />
-          <Route path="/quota/antigravity" element={<QuotaPage />} />
-          <Route path="/quota/qianwen" element={<QianwenQuotaPage />} />
-          <Route path="/quota/deepseek" element={<DeepSeekQuotaPage />} />
-          <Route path="/quota/minimax" element={<MiniMaxQuotaPage />} />
+          <Route path="/quota/:provider" element={<ProviderQuotaPage />} />
           <Route path="/traffic" element={<TrafficIndexRedirect />} />
           <Route path="/traffic/:carrier" element={<TelecomTrafficPage />} />
           <Route path="/env" element={<EnvironmentPage />} />
