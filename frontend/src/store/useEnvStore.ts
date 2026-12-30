@@ -566,7 +566,7 @@ export const useEnvStore = create<EnvState>((set, get) => ({
   startCommand: async (projectId: string, commandId: string) => {
     try {
       const check = await api.checkCommandPortConflict(projectId, commandId);
-      if (check?.hasConflict && check.occupant) {
+      if (check?.hasConflict && (check.occupant || (check.conflicts && check.conflicts.length > 0))) {
         const proj = get().projects.find((p) => p.id === projectId);
         const cmd = proj?.commands.find((c) => c.id === commandId);
         set({

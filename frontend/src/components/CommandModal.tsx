@@ -70,7 +70,13 @@ export const CommandModal: React.FC<CommandModalProps> = ({ open, initial, onClo
       setName(initial.name);
       setCommand(initial.command);
       setCwd(initial.cwd || '');
-      setExpectedPort(initial.expectedPort ? String(initial.expectedPort) : '');
+      const ports =
+        initial.expectedPorts && initial.expectedPorts.length > 0
+          ? initial.expectedPorts
+          : initial.expectedPort
+          ? [initial.expectedPort]
+          : [];
+      setExpectedPort(ports.join(', '));
       setShell(normalizeShellOverride(initial.shell));
       setCategory(initial.category || 'other');
       setPinned(Boolean(initial.pinned));
@@ -97,16 +103,33 @@ export const CommandModal: React.FC<CommandModalProps> = ({ open, initial, onClo
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  const parsedPort = expectedPort.trim() === '' ? 0 : Number(expectedPort.trim());
-  const isPortValid =
-    expectedPort.trim() === '' ||
-    (Number.isInteger(parsedPort) && parsedPort >= 1 && parsedPort <= 65535);
+  const parsedPortsResult = (() => {
+    const raw = expectedPort.trim();
+    if (raw === '') return { valid: true, ports: [] as number[] };
+    const tokens = raw.split(/[,，\s]+/).filter(Boolean);
+    const seen = new Set<number>();
+    const ports: number[] = [];
+    for (const tok of tokens) {
+      if (!/^\d+$/.test(tok)) return { valid: false, ports: [] as number[] };
+      const n = Number(tok);
+      if (!Number.isInteger(n) || n < 1 || n > 65535) {
+        return { valid: false, ports: [] as number[] };
+      }
+      if (!seen.has(n)) {
+        seen.add(n);
+        ports.push(n);
+      }
+    }
+    return { valid: true, ports };
+  })();
+  const isPortValid = parsedPortsResult.valid;
 
   const submitCommand = async () => {
     const trimmedName = name.trim();
     const normalizedCommand = normalizeCommandInput(command);
     if (saving || !trimmedName || !normalizedCommand || !isPortValid) return;
     setSaving(true);
+    const ports = parsedPortsResult.ports;
     const ok = await onSave({
       id: initial?.id || '',
       name: trimmedName,
@@ -117,7 +140,8 @@ export const CommandModal: React.FC<CommandModalProps> = ({ open, initial, onClo
       pinned,
       source: 'manual',
       subProject: cwd.trim(),
-      expectedPort: parsedPort || 0,
+      expectedPort: ports[0] || 0,
+      expectedPorts: ports.length > 1 ? ports : undefined,
     });
     setSaving(false);
     if (ok) onClose();
@@ -233,12 +257,11 @@ export const CommandModal: React.FC<CommandModalProps> = ({ open, initial, onClo
                     预期端口 (可选)
                   </label>
                   <input
-                    type="number"
-                    min={1}
-                    max={65535}
+                    type="text"
+                    inputMode="numeric"
                     value={expectedPort}
                     onChange={(e) => setExpectedPort(e.target.value)}
-                    placeholder="如 8080（留空自动识别）"
+                    placeholder="如 5000 或 5173, 3000, 5000"
                     className={`mt-1.5 w-full rounded-lg border bg-neutral-50 px-3 py-2 font-mono text-xs text-neutral-900 focus:outline-hidden dark:bg-neutral-800 dark:text-neutral-100 ${
                       isPortValid
                         ? 'border-neutral-200 focus:border-neutral-400 dark:border-neutral-700'

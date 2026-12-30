@@ -34,12 +34,21 @@ type PortOccupant struct {
 	CommandName string `json:"commandName,omitempty"`
 }
 
-// PortConflictCheck is returned before starting a command when its expected port is occupied.
-type PortConflictCheck struct {
-	HasConflict   bool          `json:"hasConflict"`
-	Port          int           `json:"port,omitempty"`
+// PortConflictItem describes one conflicting port and its current occupant.
+type PortConflictItem struct {
+	Port          int           `json:"port"`
 	SuggestedPort int           `json:"suggestedPort,omitempty"`
-	Occupant      *PortOccupant `json:"occupant,omitempty"`
+	Occupant      *PortOccupant `json:"occupant"`
+}
+
+// PortConflictCheck is returned before starting a command when one or more expected ports are occupied.
+type PortConflictCheck struct {
+	HasConflict   bool               `json:"hasConflict"`
+	Port          int                `json:"port,omitempty"`
+	SuggestedPort int                `json:"suggestedPort,omitempty"`
+	Occupant      *PortOccupant      `json:"occupant,omitempty"`
+	Conflicts     []PortConflictItem `json:"conflicts,omitempty"`
+	IsMultiPort   bool               `json:"isMultiPort,omitempty"`
 }
 
 // ProjectPortEntry is a single row in the minimalist Port Overview.

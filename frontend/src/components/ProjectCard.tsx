@@ -142,10 +142,34 @@ export const SortableProjectCard: React.FC<ProjectCardProps> = (props) => {
         : null;
 
     const livePorts = isRunning && state?.ports ? state.ports : [];
-    const overviewEntries =
-      portOverview?.entries?.filter((e) => e.commandId === cmd.id) ?? [];
-    const externalClash = overviewEntries.find((e) => e.externalClash)?.externalClash;
-    const hasStaticClash = overviewEntries.some((e) => e.staticClash);
+    const expectedPorts = (() => {
+      const seen = new Set<number>();
+      const out: number[] = [];
+      const add = (p?: number) => {
+        if (typeof p === 'number' && Number.isInteger(p) && p >= 1 && p <= 65535 && !seen.has(p)) {
+          seen.add(p);
+          out.push(p);
+        }
+      };
+      if (cmd.expectedPorts && cmd.expectedPorts.length > 0) {
+        for (const p of cmd.expectedPorts) add(p);
+      }
+      if (out.length === 0) add(cmd.expectedPort);
+      return out;
+    })();
+    const expectedPortSet = new Set(expectedPorts);
+    const matchingOverviewEntries =
+      portOverview?.entries?.filter(
+        (e) => e.commandId === cmd.id || expectedPortSet.has(e.port)
+      ) ?? [];
+    const externalClashes = matchingOverviewEntries.filter((e) => Boolean(e.externalClash));
+    const staticClashPorts = Array.from(
+      new Set(
+        matchingOverviewEntries
+          .filter((e) => e.staticClash && expectedPortSet.has(e.port))
+          .map((e) => e.port)
+      )
+    );
 
     const renderPortBadge = () => {
       if (livePorts.length > 0) {
@@ -184,26 +208,40 @@ export const SortableProjectCard: React.FC<ProjectCardProps> = (props) => {
         );
       }
 
-      if (cmd.expectedPort && cmd.expectedPort > 0) {
-        const badgeClass = externalClash
+      if (expectedPorts.length > 0) {
+        const primaryPort = expectedPorts[0];
+        const extraCount = expectedPorts.length - 1;
+        const firstExternal = externalClashes[0]?.externalClash;
+        const hasStaticClash = staticClashPorts.length > 0;
+        const badgeClass = firstExternal
           ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
           : hasStaticClash
           ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
           : 'bg-neutral-200/70 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400';
 
-        const tip = externalClash
-          ? `端口 :${cmd.expectedPort} 已被外部进程 ${externalClash.processName} (PID ${externalClash.pid}) 占用`
-          : hasStaticClash
-          ? `预期端口 :${cmd.expectedPort}（与其他项目配置冲突）`
-          : `预期端口 :${cmd.expectedPort}`;
+        const tipLines: string[] = [
+          expectedPorts.length > 1
+            ? `预期端口：${expectedPorts.map((p) => `:${p}`).join('、')}`
+            : `预期端口 :${primaryPort}`,
+        ];
+        if (firstExternal) {
+          tipLines.push(
+            `端口 :${firstExternal.port} 已被外部进程 ${firstExternal.processName} (PID ${firstExternal.pid}) 占用`
+          );
+        } else if (hasStaticClash) {
+          tipLines.push(
+            `${staticClashPorts.map((p) => `:${p}`).join('、')} 与其他项目配置冲突`
+          );
+        }
 
         return (
           <Tooltip.Root open={isDragging || isContextMenuOpen ? false : undefined}>
             <Tooltip.Trigger asChild>
               <span
-                className={`shrink-0 rounded px-1.5 py-0.2 font-mono text-[10px] font-medium ${badgeClass}`}
+                className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 font-mono text-[10px] font-medium ${badgeClass}`}
               >
-                :{cmd.expectedPort}
+                <span>:{primaryPort}</span>
+                {extraCount > 0 && <span className="opacity-75">+{extraCount}</span>}
               </span>
             </Tooltip.Trigger>
             <Tooltip.Portal>
@@ -211,9 +249,9 @@ export const SortableProjectCard: React.FC<ProjectCardProps> = (props) => {
                 side="top"
                 align="start"
                 sideOffset={6}
-                className="z-[70] max-w-xs rounded-lg border border-neutral-200/20 bg-neutral-900 px-2.5 py-1.5 text-[11px] text-neutral-100 shadow-lg dark:border-neutral-700 dark:bg-neutral-800"
+                className="z-[70] max-w-xs whitespace-pre-wrap rounded-lg border border-neutral-200/20 bg-neutral-900 px-2.5 py-1.5 text-[11px] text-neutral-100 shadow-lg dark:border-neutral-700 dark:bg-neutral-800"
               >
-                {tip}
+                {tipLines.join('\n')}
               </Tooltip.Content>
             </Tooltip.Portal>
           </Tooltip.Root>

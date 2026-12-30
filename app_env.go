@@ -350,6 +350,12 @@ func (a *App) SaveProjectCommand(projectID string, cmd storage.ProjectCommand) (
 	if cmd.ExpectedPort < 0 || cmd.ExpectedPort > 65535 {
 		return nil, errors.New("预期端口必须在 1~65535 之间")
 	}
+	for _, p := range cmd.ExpectedPorts {
+		if p < 1 || p > 65535 {
+			return nil, errors.New("预期端口必须在 1~65535 之间")
+		}
+	}
+	cmd.NormalizeExpectedPorts()
 
 	a.projectsMu.Lock()
 	defer a.projectsMu.Unlock()
@@ -503,31 +509,63 @@ func (a *App) StartCommandWithPortOverride(projectID, commandID string, override
 	})
 }
 
-// CheckCommandPortConflict inspects whether a command's expected port is currently occupied on this machine.
+// CheckCommandPortConflict inspects whether any of a command's expected ports are currently occupied on this machine.
 func (a *App) CheckCommandPortConflict(projectID, commandID string) (envmgr.PortConflictCheck, error) {
 	_, cmd, err := a.findProjectAndCommand(projectID, commandID)
 	if err != nil {
 		return envmgr.PortConflictCheck{}, err
 	}
-	if cmd.ExpectedPort < 1 || cmd.ExpectedPort > 65535 {
+	expectedPorts := cmd.EffectiveExpectedPorts()
+	if len(expectedPorts) == 0 {
 		return envmgr.PortConflictCheck{HasConflict: false}, nil
 	}
+	isMultiPort := len(expectedPorts) > 1
 
 	projects, _ := a.ListProjects()
-	occ := a.findPortOccupant(cmd.ExpectedPort, commandID, projects, nil)
-	if occ == nil {
-		return envmgr.PortConflictCheck{HasConflict: false, Port: cmd.ExpectedPort}, nil
+	var cachedListeners []envmgr.TCPListener
+	if a.procMgr != nil {
+		cachedListeners = a.procMgr.RefreshLivePortsNow()
+	} else {
+		cachedListeners, _ = envmgr.ListListeningTCPSockets()
 	}
 
+	conflicts := make([]envmgr.PortConflictItem, 0)
+	for _, port := range expectedPorts {
+		occ := a.findPortOccupant(port, commandID, projects, cachedListeners)
+		if occ == nil {
+			continue
+		}
+		suggested := 0
+		if !isMultiPort {
+			suggested = envmgr.FindAvailablePort(port)
+		}
+		conflicts = append(conflicts, envmgr.PortConflictItem{
+			Port:          port,
+			SuggestedPort: suggested,
+			Occupant:      occ,
+		})
+	}
+
+	if len(conflicts) == 0 {
+		return envmgr.PortConflictCheck{
+			HasConflict: false,
+			Port:        expectedPorts[0],
+			IsMultiPort: isMultiPort,
+		}, nil
+	}
+
+	first := conflicts[0]
 	return envmgr.PortConflictCheck{
 		HasConflict:   true,
-		Port:          cmd.ExpectedPort,
-		SuggestedPort: envmgr.FindAvailablePort(cmd.ExpectedPort),
-		Occupant:      occ,
+		Port:          first.Port,
+		SuggestedPort: first.SuggestedPort,
+		Occupant:      first.Occupant,
+		Conflicts:     conflicts,
+		IsMultiPort:   isMultiPort,
 	}, nil
 }
 
-// StopConflictAndStartCommand stops the process occupying a command's expected port and then starts the command.
+// StopConflictAndStartCommand stops all processes occupying a command's expected ports and then starts the command.
 func (a *App) StopConflictAndStartCommand(projectID, commandID string) error {
 	if a.procMgr == nil {
 		return errors.New("进程管理器未初始化")
@@ -537,29 +575,76 @@ func (a *App) StopConflictAndStartCommand(projectID, commandID string) error {
 		return err
 	}
 
-	if cmd.ExpectedPort >= 1 && cmd.ExpectedPort <= 65535 {
+	expectedPorts := cmd.EffectiveExpectedPorts()
+	if len(expectedPorts) > 0 {
 		projects, _ := a.ListProjects()
-		if occ := a.findPortOccupant(cmd.ExpectedPort, commandID, projects, nil); occ != nil {
+		var cachedListeners []envmgr.TCPListener
+		if a.procMgr != nil {
+			cachedListeners = a.procMgr.RefreshLivePortsNow()
+		} else {
+			cachedListeners, _ = envmgr.ListListeningTCPSockets()
+		}
+
+		stoppedCmds := make(map[string]bool)
+		killedPIDs := make(map[int]bool)
+		hadAnyOccupant := false
+
+		for _, port := range expectedPorts {
+			occ := a.findPortOccupant(port, commandID, projects, cachedListeners)
+			if occ == nil {
+				continue
+			}
+			hadAnyOccupant = true
 			if occ.IsManaged && occ.CommandID != "" {
-				if stopErr := a.procMgr.StopCommand(occ.CommandID); stopErr != nil {
-					return fmt.Errorf("停止冲突指令失败: %w", stopErr)
+				if !stoppedCmds[occ.CommandID] {
+					stoppedCmds[occ.CommandID] = true
+					if stopErr := a.procMgr.StopCommand(occ.CommandID); stopErr != nil {
+						return fmt.Errorf("停止冲突指令失败: %w", stopErr)
+					}
 				}
 			} else if occ.PID > 0 {
-				if killErr := envmgr.KillExternalProcess(occ.PID); killErr != nil {
-					return killErr
+				if !killedPIDs[occ.PID] {
+					killedPIDs[occ.PID] = true
+					if killErr := envmgr.KillExternalProcess(occ.PID); killErr != nil {
+						return killErr
+					}
 				}
 			}
+		}
 
-			// Wait briefly for the OS to release the TCP listening socket
+		if hadAnyOccupant {
+			// Wait briefly for the OS to release all conflicting TCP listening sockets.
 			deadline := time.Now().Add(3 * time.Second)
 			for time.Now().Before(deadline) {
-				if a.findPortOccupant(cmd.ExpectedPort, commandID, projects, nil) == nil {
+				var refreshed []envmgr.TCPListener
+				if a.procMgr != nil {
+					refreshed = a.procMgr.RefreshLivePortsNow()
+				} else {
+					refreshed, _ = envmgr.ListListeningTCPSockets()
+				}
+				allFree := true
+				for _, port := range expectedPorts {
+					if a.findPortOccupant(port, commandID, projects, refreshed) != nil {
+						allFree = false
+						break
+					}
+				}
+				if allFree {
 					break
 				}
 				time.Sleep(150 * time.Millisecond)
 			}
-			if still := a.findPortOccupant(cmd.ExpectedPort, commandID, projects, nil); still != nil {
-				return fmt.Errorf("端口 %d 仍被 %s (PID %d) 占用，无法释放", cmd.ExpectedPort, still.ProcessName, still.PID)
+
+			var finalListeners []envmgr.TCPListener
+			if a.procMgr != nil {
+				finalListeners = a.procMgr.RefreshLivePortsNow()
+			} else {
+				finalListeners, _ = envmgr.ListListeningTCPSockets()
+			}
+			for _, port := range expectedPorts {
+				if still := a.findPortOccupant(port, commandID, projects, finalListeners); still != nil {
+					return fmt.Errorf("端口 %d 仍被 %s (PID %d) 占用，无法释放", port, still.ProcessName, still.PID)
+				}
 			}
 		}
 	}
@@ -593,25 +678,41 @@ func (a *App) GetProjectPortOverview() (envmgr.PortOverviewSnapshot, error) {
 		listenersByPort[l.Port] = append(listenersByPort[l.Port], l)
 	}
 
-	entries := make([]envmgr.ProjectPortEntry, 0)
-	cmdIDsByPort := make(map[int]map[string]bool)
-	recordPortCmd := func(port int, cmdID string) {
-		if cmdIDsByPort[port] == nil {
-			cmdIDsByPort[port] = make(map[string]bool)
+	// Track single-service expected ports per project so idle composite commands don't emit duplicate overview rows.
+	singleServicePortsByProject := make(map[string]map[int]bool, len(projects))
+	for _, proj := range projects {
+		portSet := make(map[int]bool)
+		for _, cmd := range proj.Commands {
+			ports := cmd.EffectiveExpectedPorts()
+			if len(ports) == 1 {
+				portSet[ports[0]] = true
+			}
 		}
-		cmdIDsByPort[port][cmdID] = true
+		singleServicePortsByProject[proj.ID] = portSet
+	}
+
+	entries := make([]envmgr.ProjectPortEntry, 0)
+	// Static conflicts only count distinct projects claiming the same port; same-project commands are mutually exclusive modes.
+	projectIDsByPort := make(map[int]map[string]bool)
+	recordPortProject := func(port int, projID string) {
+		if projectIDsByPort[port] == nil {
+			projectIDsByPort[port] = make(map[string]bool)
+		}
+		projectIDsByPort[port][projID] = true
 	}
 
 	runningCount := 0
 
 	for _, proj := range projects {
+		singlePorts := singleServicePortsByProject[proj.ID]
 		for _, cmd := range proj.Commands {
+			expectedPorts := cmd.EffectiveExpectedPorts()
 			st := states[cmd.ID]
 			if st.Status == envmgr.StatusRunning {
 				if len(st.Ports) > 0 {
 					for _, lp := range st.Ports {
 						runningCount++
-						recordPortCmd(lp.Port, cmd.ID)
+						recordPortProject(lp.Port, proj.ID)
 						entries = append(entries, envmgr.ProjectPortEntry{
 							Port:         lp.Port,
 							State:        "running",
@@ -630,17 +731,17 @@ func (a *App) GetProjectPortOverview() (envmgr.PortOverviewSnapshot, error) {
 					}
 					continue
 				}
-				// Running but not yet listening: show expected/override port if known
-				fallbackPort := st.OverridePort
-				if fallbackPort <= 0 {
-					fallbackPort = cmd.ExpectedPort
+				// Running but not yet listening: show override port or expected ports if known
+				fallbackPorts := expectedPorts
+				if st.OverridePort > 0 {
+					fallbackPorts = []int{st.OverridePort}
 				}
-				if fallbackPort > 0 {
-					recordPortCmd(fallbackPort, cmd.ID)
+				for _, fp := range fallbackPorts {
+					recordPortProject(fp, proj.ID)
 					entries = append(entries, envmgr.ProjectPortEntry{
-						Port:         fallbackPort,
+						Port:         fp,
 						State:        "expected",
-						URL:          envmgr.BuildLocalURL("http", fallbackPort),
+						URL:          envmgr.BuildLocalURL("http", fp),
 						Scheme:       "http",
 						ProjectID:    proj.ID,
 						ProjectName:  proj.Name,
@@ -649,35 +750,40 @@ func (a *App) GetProjectPortOverview() (envmgr.PortOverviewSnapshot, error) {
 						Cwd:          cmd.Cwd,
 						PID:          st.PID,
 						OverridePort: st.OverridePort,
-						ExpectedPort: cmd.ExpectedPort,
+						ExpectedPort: fp,
 					})
 				}
 				continue
 			}
 
-			if cmd.ExpectedPort > 0 {
-				recordPortCmd(cmd.ExpectedPort, cmd.ID)
+			isComposite := len(expectedPorts) > 1
+			for _, ep := range expectedPorts {
+				recordPortProject(ep, proj.ID)
+				if isComposite && singlePorts[ep] {
+					// Already represented by a single-service command in the same project when idle.
+					continue
+				}
 				entries = append(entries, envmgr.ProjectPortEntry{
-					Port:         cmd.ExpectedPort,
+					Port:         ep,
 					State:        "expected",
-					URL:          envmgr.BuildLocalURL("http", cmd.ExpectedPort),
+					URL:          envmgr.BuildLocalURL("http", ep),
 					Scheme:       "http",
 					ProjectID:    proj.ID,
 					ProjectName:  proj.Name,
 					CommandID:    cmd.ID,
 					CommandName:  cmd.Name,
 					Cwd:          cmd.Cwd,
-					ExpectedPort: cmd.ExpectedPort,
+					ExpectedPort: ep,
 				})
 			}
 		}
 	}
 
-	// Mark static/shared port clashes and external process clashes
+	// Mark cross-project static port clashes and external process clashes
 	conflictPorts := make(map[int]bool)
 	for i := range entries {
 		e := &entries[i]
-		if len(cmdIDsByPort[e.Port]) > 1 {
+		if len(projectIDsByPort[e.Port]) > 1 {
 			e.StaticClash = true
 			conflictPorts[e.Port] = true
 		}
@@ -1096,8 +1202,10 @@ func mergeRuleScanWithExisting(existing, scanned []storage.ProjectCommand) []sto
 			s.ID = prev.ID
 			s.Pinned = prev.Pinned
 			s.Shell = prev.Shell
-			if s.ExpectedPort <= 0 && prev.ExpectedPort > 0 {
+			if len(s.EffectiveExpectedPorts()) == 0 && len(prev.EffectiveExpectedPorts()) > 0 {
 				s.ExpectedPort = prev.ExpectedPort
+				s.ExpectedPorts = prev.ExpectedPorts
+				s.NormalizeExpectedPorts()
 			}
 			if prev.Source == "ai" {
 				s.Name = prev.Name

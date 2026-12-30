@@ -12,16 +12,55 @@ const ProjectsFileName = "projects.toml"
 
 // ProjectCommand represents a single executable command inside an imported project.
 type ProjectCommand struct {
-	ID           string `toml:"id" json:"id"`
-	Name         string `toml:"name" json:"name"`
-	Command      string `toml:"command" json:"command"`
-	Cwd          string `toml:"cwd,omitempty" json:"cwd"`
-	Shell        string `toml:"shell,omitempty" json:"shell,omitempty"`
-	Category     string `toml:"category" json:"category"`
-	Pinned       bool   `toml:"pinned" json:"pinned"`
-	Source       string `toml:"source" json:"source"`
-	SubProject   string `toml:"sub_project,omitempty" json:"subProject,omitempty"`
-	ExpectedPort int    `toml:"expected_port,omitempty" json:"expectedPort,omitempty"`
+	ID            string `toml:"id" json:"id"`
+	Name          string `toml:"name" json:"name"`
+	Command       string `toml:"command" json:"command"`
+	Cwd           string `toml:"cwd,omitempty" json:"cwd"`
+	Shell         string `toml:"shell,omitempty" json:"shell,omitempty"`
+	Category      string `toml:"category" json:"category"`
+	Pinned        bool   `toml:"pinned" json:"pinned"`
+	Source        string `toml:"source" json:"source"`
+	SubProject    string `toml:"sub_project,omitempty" json:"subProject,omitempty"`
+	ExpectedPort  int    `toml:"expected_port,omitempty" json:"expectedPort,omitempty"`
+	ExpectedPorts []int  `toml:"expected_ports,omitempty" json:"expectedPorts,omitempty"`
+}
+
+// EffectiveExpectedPorts returns the deduplicated list of valid expected ports (1..65535).
+// When ExpectedPorts is populated it takes precedence; otherwise falls back to legacy ExpectedPort.
+func (c ProjectCommand) EffectiveExpectedPorts() []int {
+	seen := make(map[int]bool)
+	out := make([]int, 0, len(c.ExpectedPorts)+1)
+	add := func(p int) {
+		if p >= 1 && p <= 65535 && !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	if len(c.ExpectedPorts) > 0 {
+		for _, p := range c.ExpectedPorts {
+			add(p)
+		}
+	}
+	if len(out) == 0 && c.ExpectedPort > 0 {
+		add(c.ExpectedPort)
+	}
+	return out
+}
+
+// NormalizeExpectedPorts synchronizes ExpectedPort and ExpectedPorts while filtering invalid/duplicate values.
+func (c *ProjectCommand) NormalizeExpectedPorts() {
+	ports := c.EffectiveExpectedPorts()
+	if len(ports) == 0 {
+		c.ExpectedPort = 0
+		c.ExpectedPorts = nil
+		return
+	}
+	c.ExpectedPort = ports[0]
+	if len(ports) > 1 {
+		c.ExpectedPorts = ports
+	} else {
+		c.ExpectedPorts = nil
+	}
 }
 
 // ProjectRecord represents an imported local development project.
@@ -75,11 +114,19 @@ func (sm *StorageManager) LoadProjects() ([]ProjectRecord, string, error) {
 		pf.Projects = []ProjectRecord{}
 	}
 	for i := range pf.Projects {
+		for j := range pf.Projects[i].Commands {
+			pf.Projects[i].Commands[j].NormalizeExpectedPorts()
+		}
+	}
+	for i := range pf.Projects {
 		if pf.Projects[i].TechStack == nil {
 			pf.Projects[i].TechStack = []string{}
 		}
 		if pf.Projects[i].Commands == nil {
 			pf.Projects[i].Commands = []ProjectCommand{}
+		}
+		for j := range pf.Projects[i].Commands {
+			pf.Projects[i].Commands[j].NormalizeExpectedPorts()
 		}
 	}
 	return pf.Projects, "", nil
@@ -93,6 +140,11 @@ func (sm *StorageManager) SaveProjects(projects []ProjectRecord) error {
 	}
 	if pf.Projects == nil {
 		pf.Projects = []ProjectRecord{}
+	}
+	for i := range pf.Projects {
+		for j := range pf.Projects[i].Commands {
+			pf.Projects[i].Commands[j].NormalizeExpectedPorts()
+		}
 	}
 
 	data, err := toml.Marshal(pf)
