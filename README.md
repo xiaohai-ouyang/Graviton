@@ -51,15 +51,36 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 
 ---
 
+### 运营商与流量
+
+在「设置 → 运营商与流量」选择运营商并添加本人或已获授权的号码。添加成功后可在「流量」查看套餐余量、语音、话费与资源包。各省和套餐返回的明细可能不同。
+
+| 运营商 | 验证方式 | GitHub 协议参考 |
+| --- | --- | --- |
+| 中国广电 | 短信验证码 | [ha-china-broadnet](https://github.com/aixmoyu/ha-china-broadnet) |
+| 中国移动 | 短信验证码或网上营业厅 Cookie | [cn-carrier-monitor](https://github.com/yahooor/cn-carrier-monitor)、[2TS-Flow-Monitor](https://github.com/lidapao1/2TS-Flow-Monitor) |
+| 中国联通 | 短信验证码或网上营业厅 Cookie | [2TS-Flow-Monitor](https://github.com/lidapao1/2TS-Flow-Monitor)、[carrier-usage-skill](https://github.com/weieast1314/carrier-usage-skill) |
+| 中国电信 | 短信验证码、6 位服务密码或已有掌上营业厅登录 Token | [ChinaTelecomAssistant](https://github.com/MADAO-NW/ChinaTelecomAssistant)、[ha_china_comm](https://github.com/sfairy/ha_china_comm) |
+
+移动短信登录时，点击「获取验证码」后按图输入文字，再点「验证并发送」。图形码看不清可以换一张，取图和输错图形码都不会占用短信重发倒计时。
+
+电信默认使用短信登录。若发码或登录时出现拼图，请拖动拼图对齐缺口后松开，也可用方向键调整位置并按回车确认。验证通过后会继续刚才的操作。
+
+若移动或联通要求额外验证，可切换为「改用 Cookie」，从表单打开官方营业厅。登录后按 F12，在「网络」中找到套餐余量查询请求，复制请求头中的 Cookie 值到本机表单。请勿向他人发送 Cookie、Token 或验证码。
+
+这些查询使用社区整理的营业厅接口，可能因服务调整或设备验证而暂时不可用。应用每 30 分钟刷新一次，过期号码会保留最近一次成功的余量，并暂停后台查询，直至重新验证。
+
 ## 2. 数据存储位置
 
 - **数据根目录**：`%LOCALAPPDATA%\Graviton`（首次启动会自动兼容迁移旧版 `%LOCALAPPDATA%\CodeTool` 数据文件）
 - **账号列表文件**：`%LOCALAPPDATA%\Graviton\accounts.toml`
-  - 保存格式版本（`format_version`）、账号 ID、邮箱、显示名称、创建时间、最近切换记录、该账号专属设备指纹（`device_profile`：`machine_id`、`mac_machine_id`、`dev_device_id`、`sqm_id`）以及最新额度快照（分组窗口、模型列表、总剩余比例、重置时间）。
+  - 保存格式版本（`format_version`）、账号 ID、邮箱、显示名称、创建时间、最近切换记录以及最新额度快照（分组窗口、模型列表、总剩余比例、重置时间）。
   - 账号严格按照收录顺序展示。
 - **设置文件**：`%LOCALAPPDATA%\Graviton\settings.toml`
   - 保存客户端自定义覆盖路径（`client_path`）、悬浮窗与可选 AI 助手配置。
+- **运营商号码**保存在 `%LOCALAPPDATA%\Graviton\telecom_accounts.toml`，包含完整手机号、备注、用量快照和短信冷却记录。界面脱敏仅影响显示。
 - **系统凭据库**：
+  - 运营商会话保存在 `Graviton/Telecom/<account-id>`。应用不保存短信验证码和服务密码。
   - 各收录账号独立凭据：`Graviton/Antigravity/<account-id>`（自动兼容读取并迁移旧版 `CodeTool/Antigravity/<account-id>`）
   - 现代客户端（≥ 2.0.0）当前激活凭据为 `gemini:antigravity-unified` 或 `gemini:antigravity`
 - **旧版客户端本地数据库**：
@@ -73,12 +94,13 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
 首版全面兼容经典桌面版 Antigravity 的新旧登录体系：
 
 ### 3.1 新版经典客户端（≥ 2.0.0）
-- **统一会话**由 `~/.gemini/antigravity-unified-session` 标记。存在标记时，收录、当前账号识别和切换均使用 Windows 凭据 `gemini:antigravity-unified`，保留客户端元数据。若统一凭据缺失或格式异常，请在 Antigravity 中重新登录。尚未迁移的客户端继续使用 `gemini:antigravity`。
-- **切换前请保存工作**。切换账号会重启 Antigravity，自动打开目标账号的独立环境。当前账号可在「额度 → Antigravity → 查看明细」中选择「打开独立环境」。退出超时时请手动关闭客户端后重试。
-- 每个账号使用 `%LOCALAPPDATA%\Graviton\profiles\antigravity\<账号 ID>` 作为 Electron 用户数据目录，分别保存客户端偏好、窗口状态、网页会话和缓存。首次打开使用默认设置，切回时复用该目录。原有默认目录不会复制到各账号。直接打开 Antigravity 的普通快捷方式仍使用默认环境。
-- **设备指纹隔离**：每个账号在首次收录或首次切换时独立生成一套设备指纹（`machineId` / `macMachineId` / `devDeviceId` / `sqmId`），绑定并持久化到 `accounts.toml`，重复收录不会改变。切换账号时同步写入该账号独立环境的 `User\globalStorage\storage.json`（含 `storage.serviceMachineId`），若 `state.vscdb` 已存在则同时同步其中的 `storage.serviceMachineId` 与 `telemetry.serviceMachineId`。
+- **切换前请保存工作。** Graviton 先请求 Antigravity 退出。若客户端驻留在托盘或未及时响应，Graviton 会结束已确认的旧客户端和随它启动的语言服务。若检测到多个主实例，请先退出多余实例。
+- 普通「切换」与桌面快捷方式共用默认环境。要使用账号专属的偏好、窗口状态、会话和缓存，请在「额度 → Antigravity → 当前账号 → 查看明细」中选择「打开独立环境」。原有目录 `%LOCALAPPDATA%\Graviton\profiles\antigravity\<账号 ID>` 会继续保留。
+- 对于 2.40 及以上的经典客户端，Graviton 会在旧进程退出后同步 Windows 里的统一会话和兼容会话。首次切换时，写入并校验成功后才创建统一会话标记。不会把账号令牌另存为明文文件。
+- 首次出现安装向导请完成或跳过。首次启动最多等待 5 分钟，已显示过向导时最多等待 20 秒。若启动后暂时无法确认登录状态，请在客户端中核对账号。
 - Windows 登录凭据、项目文件和 `~/.gemini` 下的语言服务数据仍由客户端共享。请勿同时运行多个账号环境。删除账号记录会保留本地环境，删除后重新收录将分配新目录。
 - **Gemini 额度**优先显示官方分组。若汇总中缺少 Gemini 窗口，刷新后显示可用 Gemini 文本模型中最低的剩余额度及对应重置时间，不推算周限额或 5 小时限额。
+- **AI 账号自动刷新**可在「设置 → 外观与偏好」调整。默认启动后刷新一次，Antigravity 当前账号每 5 分钟、其他账号每 30 分钟刷新，千问、DeepSeek、MiniMax 各自每 5 分钟刷新。普通切号成功后刷新目标账号，有重置时间的额度在重置 30 秒后补查。间隔填 0 可暂停该类自动查询，手动刷新和运营商流量不受影响。
 
 ### 3.2 旧版客户端（< 2.0.0）
 - **数据库注入**：
@@ -86,8 +108,7 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
   2. 验证 `state.vscdb` SQLite 数据库结构（确保 `ItemTable` 存在）；
   3. 使用 SQLite 在线备份在内存中保存数据库快照；
   4. 在事务中更新 `antigravityUnifiedStateSync.oauthToken` 与 `antigravityUnifiedStateSync.userStatus`（Protobuf 序列化结构），并写入 `antigravityOnboarding = true`；
-  5. 将目标账号绑定的设备指纹同步写入同目录的 `storage.json` 与 `state.vscdb` 设备标识字段；
-  6. 提交事务后重新启动客户端。
+  5. 提交事务后重新启动客户端。
 
 ---
 
@@ -101,11 +122,11 @@ Get-FileHash .\Graviton-v<版本>-windows-amd64-installer.exe -Algorithm SHA256
    - 收录账号时，在资料准备完成后写入独立凭据，再提交 TOML。若保存失败，会清理新凭据或恢复原有凭据。
    - 删除账号：先更新并原子提交 TOML 列表，再清理独立凭据。
 4. **切换失败恢复**
-   - 无法确认客户端退出时停止写入。切换途中报错会尝试恢复原登录凭据、配置和缓存，原客户端之前在运行时会尝试重新打开。快照仅保留在内存中，进程崩溃或断电后无法使用。
-   - 若新客户端无法退出或凭据已被其他进程更改，工具会提示核对当前状态。若仅切换时间保存失败，保留已经完成的切换并单独提示。
+   - 无法确认旧实例退出时停止写入。新进程启动前发生错误会尝试恢复原登录凭据和缓存，并在恢复成功后尝试重新打开原客户端。快照仅保留在内存中。
+   - 新进程启动后，即使登录校验超时或客户端因更新而重启，也不会主动关闭新实例或覆盖它使用中的会话。若仅切换时间保存失败，会保留已完成的切换并单独提示。
 5. **并发操作互斥**：
    - 内部维护全局操作锁，防止收录、刷新、切换和删除请求并发冲突。重叠请求立即返回 `{code: "BUSY", message: "系统正在处理其他操作，请稍候"}`。
-   - 批量刷新内部限制最多 5 个并发协程，全部拉取完成后一次性合并并单次写盘。
+   - 每批最多并发查询 3 个账号，全部拉取完成后一次写盘。
 6. **网络与接口退避**：
    - 三级候选端点回退机制：`Daily` ➔ `Sandbox` ➔ `Prod`。
    - 401 自动执行一次强制 Token 刷新并重试；403/429/网络中断保留上次成功快照并在界面给出明确提示；`invalid_grant` 引导用户在客户端重新登录。
