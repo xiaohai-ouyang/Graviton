@@ -1,4 +1,4 @@
-import { appservice, buildinfo, client, deepseek, envmgr, minimax, qianwen, storage, updater } from '../../wailsjs/go/models';
+import { appservice, buildinfo, client, deepseek, envmgr, minimax, qianwen, storage, telecom, updater } from '../../wailsjs/go/models';
 
 export type AppInfo = buildinfo.AppInfo;
 export type ChangelogRelease = buildinfo.ChangelogRelease;
@@ -18,12 +18,14 @@ export interface OAuthCompletionEvent {
 export type SwitchResult = client.SwitchResult;
 export type QuotaGroup = storage.QuotaGroup;
 export type QuotaBucket = storage.QuotaBucket;
+export type QuotaRefreshSettings = storage.QuotaRefreshSettings;
 export type ModelQuota = storage.ModelQuota;
 
 export type ProjectRecord = storage.ProjectRecord;
 export type ProjectCommand = storage.ProjectCommand;
 export type LogEntry = envmgr.LogEntry;
 export type PortOccupant = envmgr.PortOccupant;
+export type PortConflictItem = envmgr.PortConflictItem;
 export type PortConflictCheck = envmgr.PortConflictCheck;
 export type ProjectPortEntry = envmgr.ProjectPortEntry;
 export type PortOverviewSnapshot = envmgr.PortOverviewSnapshot;
@@ -93,3 +95,17 @@ export type MiniMaxAccountDisplay = minimax.AccountDisplay;
 export type MiniMaxBatchRefreshResult = minimax.BatchRefreshResult;
 export type MiniMaxQuotaSnapshot = storage.MiniMaxQuotaSnapshot;
 export type MiniMaxQuotaWindow = storage.MiniMaxQuotaWindow;
+
+export type TelecomCarrierId = 'broadnet' | 'telecom' | 'unicom' | 'mobile';
+export type TelecomLoginMethod = 'sms' | 'cookie' | 'password_token';
+export type TelecomCarrierInfo = telecom.CarrierInfo;
+export type TelecomAccountDisplay = telecom.AccountDisplay;
+export type TelecomSMSRequestResult = telecom.SMSRequestResult;
+export type TelecomSMSCaptcha = telecom.SMSCaptcha;
+export type TelecomSMSPuzzle = telecom.SMSPuzzle;
+export type TelecomSliderPoint = telecom.SliderPoint;
+export type TelecomBatchRefreshResult = telecom.BatchRefreshResult;
+export type TelecomUsageSnapshot = storage.TelecomUsageSnapshot;
+export type TelecomBillSummary = storage.TelecomBillSummary;
+export type TelecomResourceSummary = storage.TelecomResourceSummary;
+export type TelecomAllowance = storage.TelecomAllowance;

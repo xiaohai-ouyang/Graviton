@@ -407,6 +407,40 @@ export namespace envmgr {
 	        this.timestamp = source["timestamp"];
 	    }
 	}
+	export class PortConflictItem {
+	    port: number;
+	    suggestedPort?: number;
+	    occupant?: PortOccupant;
+	
+	    static createFrom(source: any = {}) {
+	        return new PortConflictItem(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.port = source["port"];
+	        this.suggestedPort = source["suggestedPort"];
+	        this.occupant = this.convertValues(source["occupant"], PortOccupant);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class PortOccupant {
 	    port: number;
 	    address: string;
@@ -440,6 +474,8 @@ export namespace envmgr {
 	    port?: number;
 	    suggestedPort?: number;
 	    occupant?: PortOccupant;
+	    conflicts?: PortConflictItem[];
+	    isMultiPort?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new PortConflictCheck(source);
@@ -451,6 +487,8 @@ export namespace envmgr {
 	        this.port = source["port"];
 	        this.suggestedPort = source["suggestedPort"];
 	        this.occupant = this.convertValues(source["occupant"], PortOccupant);
+	        this.conflicts = this.convertValues(source["conflicts"], PortConflictItem);
+	        this.isMultiPort = source["isMultiPort"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -471,6 +509,7 @@ export namespace envmgr {
 		    return a;
 		}
 	}
+	
 	
 	export class ProjectPortEntry {
 	    port: number;
@@ -1007,6 +1046,7 @@ export namespace storage {
 	    source: string;
 	    subProject?: string;
 	    expectedPort?: number;
+	    expectedPorts?: number[];
 	
 	    static createFrom(source: any = {}) {
 	        return new ProjectCommand(source);
@@ -1024,6 +1064,7 @@ export namespace storage {
 	        this.source = source["source"];
 	        this.subProject = source["subProject"];
 	        this.expectedPort = source["expectedPort"];
+	        this.expectedPorts = source["expectedPorts"];
 	    }
 	}
 	export class ProjectRecord {
@@ -1320,6 +1361,335 @@ export namespace storage {
 		    }
 		    return a;
 		}
+	}
+	export class QuotaRefreshSettings {
+	    enabled: boolean;
+	    currentMinutes: number;
+	    otherMinutes: number;
+	    qianwenMinutes: number;
+	    deepSeekMinutes: number;
+	    miniMaxMinutes: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuotaRefreshSettings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.enabled = source["enabled"];
+	        this.currentMinutes = source["currentMinutes"];
+	        this.otherMinutes = source["otherMinutes"];
+	        this.qianwenMinutes = source["qianwenMinutes"];
+	        this.deepSeekMinutes = source["deepSeekMinutes"];
+	        this.miniMaxMinutes = source["miniMaxMinutes"];
+	    }
+	}
+	export class TelecomAllowance {
+	    kind: string;
+	    name: string;
+	    category: string;
+	    total?: number;
+	    used?: number;
+	    remaining?: number;
+	    unit: string;
+	    validUntil?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TelecomAllowance(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.category = source["category"];
+	        this.total = source["total"];
+	        this.used = source["used"];
+	        this.remaining = source["remaining"];
+	        this.unit = source["unit"];
+	        this.validUntil = source["validUntil"];
+	    }
+	}
+	export class TelecomBillSummary {
+	    cashBalance?: number;
+	    monthlySpend?: number;
+	    monthlyPayment?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TelecomBillSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cashBalance = source["cashBalance"];
+	        this.monthlySpend = source["monthlySpend"];
+	        this.monthlyPayment = source["monthlyPayment"];
+	    }
+	}
+	export class TelecomResourceSummary {
+	    allowances: TelecomAllowance[];
+	    rolloverRemainingGiB?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new TelecomResourceSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.allowances = this.convertValues(source["allowances"], TelecomAllowance);
+	        this.rolloverRemainingGiB = source["rolloverRemainingGiB"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class TelecomUsageSnapshot {
+	    packageName?: string;
+	    dataRemainingGiB?: number;
+	    dataTotalGiB?: number;
+	    dataUsedGiB?: number;
+	    voiceRemaining?: number;
+	    voiceTotal?: number;
+	    voiceUsed?: number;
+	    balanceCNY?: number;
+	    activatedOn?: string;
+	    customerStars?: number;
+	    bill?: TelecomBillSummary;
+	    resources?: TelecomResourceSummary;
+	    unavailable?: string[];
+	    authInvalid: boolean;
+	    lastRefreshedAt?: string;
+	    errorMessage?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TelecomUsageSnapshot(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.packageName = source["packageName"];
+	        this.dataRemainingGiB = source["dataRemainingGiB"];
+	        this.dataTotalGiB = source["dataTotalGiB"];
+	        this.dataUsedGiB = source["dataUsedGiB"];
+	        this.voiceRemaining = source["voiceRemaining"];
+	        this.voiceTotal = source["voiceTotal"];
+	        this.voiceUsed = source["voiceUsed"];
+	        this.balanceCNY = source["balanceCNY"];
+	        this.activatedOn = source["activatedOn"];
+	        this.customerStars = source["customerStars"];
+	        this.bill = this.convertValues(source["bill"], TelecomBillSummary);
+	        this.resources = this.convertValues(source["resources"], TelecomResourceSummary);
+	        this.unavailable = source["unavailable"];
+	        this.authInvalid = source["authInvalid"];
+	        this.lastRefreshedAt = source["lastRefreshedAt"];
+	        this.errorMessage = source["errorMessage"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace telecom {
+	
+	export class AccountDisplay {
+	    id: string;
+	    carrier: string;
+	    name: string;
+	    phone: string;
+	    phoneMasked: string;
+	    createdAt: string;
+	    usage: storage.TelecomUsageSnapshot;
+	
+	    static createFrom(source: any = {}) {
+	        return new AccountDisplay(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.carrier = source["carrier"];
+	        this.name = source["name"];
+	        this.phone = source["phone"];
+	        this.phoneMasked = source["phoneMasked"];
+	        this.createdAt = source["createdAt"];
+	        this.usage = this.convertValues(source["usage"], storage.TelecomUsageSnapshot);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class BatchRefreshResult {
+	    accountId: string;
+	    carrier: string;
+	    label: string;
+	    success: boolean;
+	    account?: AccountDisplay;
+	    error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new BatchRefreshResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.accountId = source["accountId"];
+	        this.carrier = source["carrier"];
+	        this.label = source["label"];
+	        this.success = source["success"];
+	        this.account = this.convertValues(source["account"], AccountDisplay);
+	        this.error = source["error"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CarrierInfo {
+	    id: string;
+	    name: string;
+	    shortName: string;
+	    supported: boolean;
+	    authType: string;
+	    description: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CarrierInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.shortName = source["shortName"];
+	        this.supported = source["supported"];
+	        this.authType = source["authType"];
+	        this.description = source["description"];
+	    }
+	}
+	export class SMSCaptcha {
+	    id: string;
+	    image: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SMSCaptcha(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.image = source["image"];
+	    }
+	}
+	export class SMSPuzzle {
+	    id: string;
+	    background: string;
+	    piece: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SMSPuzzle(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.background = source["background"];
+	        this.piece = source["piece"];
+	    }
+	}
+	export class SMSRequestResult {
+	    carrier: string;
+	    phoneMasked: string;
+	    cooldownSeconds: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new SMSRequestResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.carrier = source["carrier"];
+	        this.phoneMasked = source["phoneMasked"];
+	        this.cooldownSeconds = source["cooldownSeconds"];
+	    }
+	}
+	export class SliderPoint {
+	    position: number;
+	    x: number;
+	    y: number;
+	    timeMs: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new SliderPoint(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.position = source["position"];
+	        this.x = source["x"];
+	        this.y = source["y"];
+	        this.timeMs = source["timeMs"];
+	    }
 	}
 
 }

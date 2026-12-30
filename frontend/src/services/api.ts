@@ -21,9 +21,17 @@ import {
   QianwenAccountDisplay,
   QianwenAuthStartResponse,
   QianwenBatchRefreshResult,
+  QuotaRefreshSettings,
   ShellConfig,
   ShellEnvironmentInfo,
   SwitchResult,
+  TelecomAccountDisplay,
+  TelecomBatchRefreshResult,
+  TelecomCarrierInfo,
+  TelecomSMSCaptcha,
+  TelecomSMSPuzzle,
+  TelecomSliderPoint,
+  TelecomSMSRequestResult,
   UpdateState,
   ApiError,
 } from '../types';
@@ -53,6 +61,14 @@ export function parseError(err: unknown): ApiError {
 }
 
 export const api = {
+  async getQuotaRefreshSettings(): Promise<QuotaRefreshSettings> {
+    return WailsApp.GetQuotaRefreshSettings();
+  },
+
+  async saveQuotaRefreshSettings(settings: QuotaRefreshSettings): Promise<void> {
+    return WailsApp.SaveQuotaRefreshSettings(settings);
+  },
+
   async listAccounts(): Promise<AccountDisplay[]> {
     try {
       return await WailsApp.ListAccounts();
@@ -120,6 +136,14 @@ export const api = {
   async switchAccount(id: string): Promise<SwitchResult> {
     try {
       return await WailsApp.SwitchAccount(id);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async openIsolatedEnvironment(id: string): Promise<SwitchResult> {
+    try {
+      return await WailsApp.OpenIsolatedEnvironment(id);
     } catch (e) {
       throw parseError(e);
     }
@@ -756,6 +780,131 @@ export const api = {
   async deleteMiniMaxAccount(id: string): Promise<void> {
     try {
       await WailsApp.DeleteMiniMaxAccount(id);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  // --- Telecom / Carrier Traffic APIs ---
+  async listTelecomCarriers(): Promise<TelecomCarrierInfo[]> {
+    try {
+      return (await WailsApp.ListTelecomCarriers()) || [];
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async listTelecomAccounts(): Promise<TelecomAccountDisplay[]> {
+    try {
+      return (await WailsApp.ListTelecomAccounts()) || [];
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async getTelecomSMSCooldown(carrier: string, phone: string): Promise<number> {
+    try {
+      return (await WailsApp.GetTelecomSMSCooldown(carrier, phone)) || 0;
+    } catch {
+      return 0;
+    }
+  },
+
+  async requestTelecomSMSCode(carrier: string, phone: string): Promise<TelecomSMSRequestResult> {
+    try {
+      return await WailsApp.RequestTelecomSMSCode(carrier, phone);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async getChinaMobileSMSCaptcha(phone: string): Promise<TelecomSMSCaptcha> {
+    try {
+      return await WailsApp.GetChinaMobileSMSCaptcha(phone);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async requestChinaMobileSMSCode(phone: string, id: string, input: string): Promise<TelecomSMSRequestResult> {
+    try {
+      return await WailsApp.RequestChinaMobileSMSCode(phone, id, input);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async getChinaTelecomSMSPuzzle(phone: string): Promise<TelecomSMSPuzzle> {
+    try {
+      return await WailsApp.GetChinaTelecomSMSPuzzle(phone);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async verifyChinaTelecomSMSPuzzle(phone: string, id: string, points: TelecomSliderPoint[]): Promise<void> {
+    try {
+      await WailsApp.VerifyChinaTelecomSMSPuzzle(phone, id, points);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async loginTelecomWithSMS(
+    carrier: string,
+    name: string,
+    phone: string,
+    code: string,
+    existingAccountId = ''
+  ): Promise<TelecomAccountDisplay> {
+    try {
+      return await WailsApp.LoginTelecomWithSMS(carrier, name, phone, code, existingAccountId);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async loginTelecomWithCredential(
+    carrier: string,
+    name: string,
+    phone: string,
+    credential: string,
+    existingAccountId = ''
+  ): Promise<TelecomAccountDisplay> {
+    try {
+      return await WailsApp.LoginTelecomWithCredential(carrier, name, phone, credential, existingAccountId);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async updateTelecomAccountName(id: string, name: string): Promise<TelecomAccountDisplay> {
+    try {
+      return await WailsApp.UpdateTelecomAccountName(id, name);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async refreshTelecomAccount(id: string): Promise<TelecomAccountDisplay> {
+    try {
+      return await WailsApp.RefreshTelecomAccount(id);
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async refreshAllTelecomAccounts(carrierFilter = ''): Promise<TelecomBatchRefreshResult[]> {
+    try {
+      return (await WailsApp.RefreshAllTelecomAccounts(carrierFilter)) || [];
+    } catch (e) {
+      throw parseError(e);
+    }
+  },
+
+  async deleteTelecomAccount(id: string): Promise<void> {
+    try {
+      await WailsApp.DeleteTelecomAccount(id);
     } catch (e) {
       throw parseError(e);
     }

@@ -74,6 +74,10 @@ export function DeleteQianwenAccount(arg1) {
   return window['go']['main']['App']['DeleteQianwenAccount'](arg1);
 }
 
+export function DeleteTelecomAccount(arg1) {
+  return window['go']['main']['App']['DeleteTelecomAccount'](arg1);
+}
+
 export function DismissUpdatedNotice() {
   return window['go']['main']['App']['DismissUpdatedNotice']();
 }
@@ -88,6 +92,14 @@ export function GetAppInfo() {
 
 export function GetChangelog() {
   return window['go']['main']['App']['GetChangelog']();
+}
+
+export function GetChinaMobileSMSCaptcha(arg1) {
+  return window['go']['main']['App']['GetChinaMobileSMSCaptcha'](arg1);
+}
+
+export function GetChinaTelecomSMSPuzzle(arg1) {
+  return window['go']['main']['App']['GetChinaTelecomSMSPuzzle'](arg1);
 }
 
 export function GetClientPath() {
@@ -106,12 +118,20 @@ export function GetProjectPortOverview() {
   return window['go']['main']['App']['GetProjectPortOverview']();
 }
 
+export function GetQuotaRefreshSettings() {
+  return window['go']['main']['App']['GetQuotaRefreshSettings']();
+}
+
 export function GetScreenWorkArea() {
   return window['go']['main']['App']['GetScreenWorkArea']();
 }
 
 export function GetShellEnvironment() {
   return window['go']['main']['App']['GetShellEnvironment']();
+}
+
+export function GetTelecomSMSCooldown(arg1, arg2) {
+  return window['go']['main']['App']['GetTelecomSMSCooldown'](arg1, arg2);
 }
 
 export function GetUpdateState() {
@@ -174,8 +194,28 @@ export function ListQianwenAccounts() {
   return window['go']['main']['App']['ListQianwenAccounts']();
 }
 
+export function ListTelecomAccounts() {
+  return window['go']['main']['App']['ListTelecomAccounts']();
+}
+
+export function ListTelecomCarriers() {
+  return window['go']['main']['App']['ListTelecomCarriers']();
+}
+
+export function LoginTelecomWithCredential(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['LoginTelecomWithCredential'](arg1, arg2, arg3, arg4, arg5);
+}
+
+export function LoginTelecomWithSMS(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['LoginTelecomWithSMS'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function OpenCommandInTerminal(arg1, arg2) {
   return window['go']['main']['App']['OpenCommandInTerminal'](arg1, arg2);
+}
+
+export function OpenIsolatedEnvironment(arg1) {
+  return window['go']['main']['App']['OpenIsolatedEnvironment'](arg1);
 }
 
 export function OpenLocalURL(arg1) {
@@ -222,6 +262,10 @@ export function RefreshAllQuotas() {
   return window['go']['main']['App']['RefreshAllQuotas']();
 }
 
+export function RefreshAllTelecomAccounts(arg1) {
+  return window['go']['main']['App']['RefreshAllTelecomAccounts'](arg1);
+}
+
 export function RefreshDeepSeekAccount(arg1) {
   return window['go']['main']['App']['RefreshDeepSeekAccount'](arg1);
 }
@@ -234,8 +278,20 @@ export function RefreshQianwenAccount(arg1) {
   return window['go']['main']['App']['RefreshQianwenAccount'](arg1);
 }
 
+export function RefreshTelecomAccount(arg1) {
+  return window['go']['main']['App']['RefreshTelecomAccount'](arg1);
+}
+
 export function ReorderProjects(arg1, arg2) {
   return window['go']['main']['App']['ReorderProjects'](arg1, arg2);
+}
+
+export function RequestChinaMobileSMSCode(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RequestChinaMobileSMSCode'](arg1, arg2, arg3);
+}
+
+export function RequestTelecomSMSCode(arg1, arg2) {
+  return window['go']['main']['App']['RequestTelecomSMSCode'](arg1, arg2);
 }
 
 export function RescanProject(arg1) {
@@ -264,6 +320,10 @@ export function SaveAIConfig(arg1) {
 
 export function SaveProjectCommand(arg1, arg2) {
   return window['go']['main']['App']['SaveProjectCommand'](arg1, arg2);
+}
+
+export function SaveQuotaRefreshSettings(arg1) {
+  return window['go']['main']['App']['SaveQuotaRefreshSettings'](arg1);
 }
 
 export function SaveShellConfig(arg1) {
@@ -360,4 +420,12 @@ export function UpdateDeepSeekAccount(arg1, arg2, arg3) {
 
 export function UpdateMiniMaxAccount(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['UpdateMiniMaxAccount'](arg1, arg2, arg3, arg4);
+}
+
+export function UpdateTelecomAccountName(arg1, arg2) {
+  return window['go']['main']['App']['UpdateTelecomAccountName'](arg1, arg2);
+}
+
+export function VerifyChinaTelecomSMSPuzzle(arg1, arg2, arg3) {
+  return window['go']['main']['App']['VerifyChinaTelecomSMSPuzzle'](arg1, arg2, arg3);
 }

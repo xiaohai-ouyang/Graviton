@@ -7,6 +7,7 @@ import {updater} from '../models';
 import {appservice} from '../models';
 import {envmgr} from '../models';
 import {buildinfo} from '../models';
+import {telecom} from '../models';
 import {widget} from '../models';
 import {main} from '../models';
 import {qianwen} from '../models';
@@ -48,6 +49,8 @@ export function DeleteProjectCommand(arg1:string,arg2:string):Promise<storage.Pr
 
 export function DeleteQianwenAccount(arg1:string):Promise<void>;
 
+export function DeleteTelecomAccount(arg1:string):Promise<void>;
+
 export function DismissUpdatedNotice():Promise<void>;
 
 export function GetAIConfig():Promise<envmgr.AIConfig>;
@@ -55,6 +58,10 @@ export function GetAIConfig():Promise<envmgr.AIConfig>;
 export function GetAppInfo():Promise<buildinfo.AppInfo>;
 
 export function GetChangelog():Promise<Array<buildinfo.ChangelogRelease>>;
+
+export function GetChinaMobileSMSCaptcha(arg1:string):Promise<telecom.SMSCaptcha>;
+
+export function GetChinaTelecomSMSPuzzle(arg1:string):Promise<telecom.SMSPuzzle>;
 
 export function GetClientPath():Promise<string>;
 
@@ -64,9 +71,13 @@ export function GetProcessStates():Promise<Record<string, envmgr.ProcessState>>;
 
 export function GetProjectPortOverview():Promise<envmgr.PortOverviewSnapshot>;
 
+export function GetQuotaRefreshSettings():Promise<storage.QuotaRefreshSettings>;
+
 export function GetScreenWorkArea():Promise<widget.WorkArea>;
 
 export function GetShellEnvironment():Promise<envmgr.ShellEnvironmentInfo>;
+
+export function GetTelecomSMSCooldown(arg1:string,arg2:string):Promise<number>;
 
 export function GetUpdateState():Promise<updater.UpdateState>;
 
@@ -98,7 +109,17 @@ export function ListProjects():Promise<Array<storage.ProjectRecord>>;
 
 export function ListQianwenAccounts():Promise<Array<qianwen.AccountDisplay>>;
 
+export function ListTelecomAccounts():Promise<Array<telecom.AccountDisplay>>;
+
+export function ListTelecomCarriers():Promise<Array<telecom.CarrierInfo>>;
+
+export function LoginTelecomWithCredential(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<telecom.AccountDisplay>;
+
+export function LoginTelecomWithSMS(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<telecom.AccountDisplay>;
+
 export function OpenCommandInTerminal(arg1:string,arg2:string):Promise<void>;
+
+export function OpenIsolatedEnvironment(arg1:string):Promise<client.SwitchResult>;
 
 export function OpenLocalURL(arg1:string):Promise<void>;
 
@@ -122,13 +143,21 @@ export function RefreshAllQianwenAccounts():Promise<Array<qianwen.BatchRefreshRe
 
 export function RefreshAllQuotas():Promise<Array<appservice.BatchRefreshResult>>;
 
+export function RefreshAllTelecomAccounts(arg1:string):Promise<Array<telecom.BatchRefreshResult>>;
+
 export function RefreshDeepSeekAccount(arg1:string):Promise<deepseek.AccountDisplay>;
 
 export function RefreshMiniMaxAccount(arg1:string):Promise<minimax.AccountDisplay>;
 
 export function RefreshQianwenAccount(arg1:string):Promise<qianwen.AccountDisplay>;
 
+export function RefreshTelecomAccount(arg1:string):Promise<telecom.AccountDisplay>;
+
 export function ReorderProjects(arg1:Array<string>,arg2:Array<string>):Promise<Array<storage.ProjectRecord>>;
+
+export function RequestChinaMobileSMSCode(arg1:string,arg2:string,arg3:string):Promise<telecom.SMSRequestResult>;
+
+export function RequestTelecomSMSCode(arg1:string,arg2:string):Promise<telecom.SMSRequestResult>;
 
 export function RescanProject(arg1:string):Promise<storage.ProjectRecord>;
 
@@ -143,6 +172,8 @@ export function RestartToApplyUpdateNow():Promise<updater.UpdateState>;
 export function SaveAIConfig(arg1:envmgr.AIConfig):Promise<void>;
 
 export function SaveProjectCommand(arg1:string,arg2:storage.ProjectCommand):Promise<storage.ProjectRecord>;
+
+export function SaveQuotaRefreshSettings(arg1:storage.QuotaRefreshSettings):Promise<void>;
 
 export function SaveShellConfig(arg1:envmgr.ShellConfig):Promise<envmgr.ShellEnvironmentInfo>;
 
@@ -191,3 +222,7 @@ export function ToggleWidget():Promise<boolean>;
 export function UpdateDeepSeekAccount(arg1:string,arg2:string,arg3:string):Promise<deepseek.AccountDisplay>;
 
 export function UpdateMiniMaxAccount(arg1:string,arg2:string,arg3:string,arg4:string):Promise<minimax.AccountDisplay>;
+
+export function UpdateTelecomAccountName(arg1:string,arg2:string):Promise<telecom.AccountDisplay>;
+
+export function VerifyChinaTelecomSMSPuzzle(arg1:string,arg2:string,arg3:Array<telecom.SliderPoint>):Promise<void>;
