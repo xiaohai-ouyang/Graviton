@@ -231,7 +231,7 @@ export const MiniMaxAccountCard: React.FC<MiniMaxAccountCardProps> = ({ account,
         {!quota?.authInvalid && quota?.errorMessage && (
           <div className="flex items-start gap-2 rounded-lg border border-rose-200/80 bg-rose-50/80 px-3 py-2 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span className="leading-relaxed">{quota.errorMessage}</span>
+            <span className="error-message leading-relaxed">{quota.errorMessage}</span>
           </div>
         )}
       </div>

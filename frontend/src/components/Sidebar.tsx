@@ -151,7 +151,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className={`sticky top-0 z-20 flex h-screen shrink-0 flex-col border-r border-neutral-200/80 bg-card/85 backdrop-blur-md transition-[width] duration-200 dark:border-neutral-800 dark:bg-neutral-900/85 ${
+      className={`sticky top-0 z-20 flex h-screen shrink-0 flex-col border-r border-neutral-200/80 bg-sidebar backdrop-blur-md transition-[width] duration-200 dark:border-neutral-800 ${
         collapsed ? 'w-16' : 'w-52'
       }`}
     >
@@ -196,7 +196,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
           } ${
             isOverviewActive
-              ? 'text-action-foreground'
+              ? 'text-selected-foreground'
               : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
           }`}
         >
@@ -204,7 +204,7 @@ export const Sidebar: React.FC = () => {
             <motion.span
               layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inset-0 absolute rounded-lg bg-action shadow-xs"
+              className="inset-0 absolute rounded-lg bg-selected shadow-xs"
             />
           )}
           <LayoutGrid className="relative z-10 h-4 w-4 shrink-0" />
@@ -232,7 +232,7 @@ export const Sidebar: React.FC = () => {
               collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
             } ${
               collapsed && isQuotaRoute
-                ? 'text-action-foreground'
+                ? 'text-selected-foreground'
                 : isQuotaRoute
                   ? 'text-neutral-900 dark:text-neutral-100'
                   : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
@@ -242,7 +242,7 @@ export const Sidebar: React.FC = () => {
               <motion.span
                 layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="inset-0 absolute rounded-lg bg-action shadow-xs"
+                className="inset-0 absolute rounded-lg bg-selected shadow-xs"
               />
             )}
             <span className="relative z-10 flex items-center gap-2.5 truncate">
@@ -292,7 +292,7 @@ export const Sidebar: React.FC = () => {
                         aria-current={isActive ? 'page' : undefined}
                         className={`relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
                           isActive
-                            ? 'text-action-foreground'
+                            ? 'text-selected-foreground'
                             : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
                         }`}
                       >
@@ -300,7 +300,7 @@ export const Sidebar: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="inset-0 absolute rounded-lg bg-action shadow-xs"
+                            className="inset-0 absolute rounded-lg bg-selected shadow-xs"
                           />
                         )}
                         <span className="relative z-10 flex min-w-0 items-center gap-2">
@@ -310,7 +310,7 @@ export const Sidebar: React.FC = () => {
                         <span
                           className={`relative z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             isActive
-                              ? 'bg-white/20 text-action-foreground dark:bg-neutral-900/15'
+                              ? 'bg-white/20 text-selected-foreground dark:bg-neutral-900/15'
                               : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
                           }`}
                         >
@@ -346,7 +346,7 @@ export const Sidebar: React.FC = () => {
               collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
             } ${
               collapsed && isTrafficRoute
-                ? 'text-action-foreground'
+                ? 'text-selected-foreground'
                 : isTrafficRoute
                   ? 'text-neutral-900 dark:text-neutral-100'
                   : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
@@ -356,7 +356,7 @@ export const Sidebar: React.FC = () => {
               <motion.span
                 layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="inset-0 absolute rounded-lg bg-action shadow-xs"
+                className="inset-0 absolute rounded-lg bg-selected shadow-xs"
               />
             )}
             <span className="relative z-10 flex items-center gap-2.5 truncate">
@@ -406,7 +406,7 @@ export const Sidebar: React.FC = () => {
                         aria-current={isActive ? 'page' : undefined}
                         className={`relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
                           isActive
-                            ? 'text-action-foreground'
+                            ? 'text-selected-foreground'
                             : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
                         }`}
                       >
@@ -414,7 +414,7 @@ export const Sidebar: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="inset-0 absolute rounded-lg bg-action shadow-xs"
+                            className="inset-0 absolute rounded-lg bg-selected shadow-xs"
                           />
                         )}
                         <span className="relative z-10 flex min-w-0 items-center gap-2">
@@ -424,7 +424,7 @@ export const Sidebar: React.FC = () => {
                         <span
                           className={`relative z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                             isActive
-                              ? 'bg-white/20 text-action-foreground dark:bg-neutral-900/15'
+                              ? 'bg-white/20 text-selected-foreground dark:bg-neutral-900/15'
                               : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
                           }`}
                         >
@@ -449,7 +449,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
           } ${
             isEnvActive
-              ? 'text-action-foreground'
+              ? 'text-selected-foreground'
               : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100'
           }`}
         >
@@ -457,7 +457,7 @@ export const Sidebar: React.FC = () => {
             <motion.span
               layoutId={shouldAnimate ? 'sidebar-nav-pill' : undefined}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inset-0 absolute rounded-lg bg-action shadow-xs"
+              className="inset-0 absolute rounded-lg bg-selected shadow-xs"
             />
           )}
           <Layers className="relative z-10 h-4 w-4 shrink-0" />
@@ -493,7 +493,7 @@ export const Sidebar: React.FC = () => {
             collapsed ? 'h-9 w-9 justify-center' : 'w-full gap-2.5 px-3 py-2'
           } ${
             settingsOpen
-              ? 'bg-action text-action-foreground shadow-xs'
+              ? 'bg-selected text-selected-foreground shadow-xs'
               : 'border border-neutral-200 bg-card text-neutral-700 shadow-2xs hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700'
           }`}
         >

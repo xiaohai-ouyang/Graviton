@@ -283,7 +283,7 @@ export const TelecomAccountDetailModal: React.FC<TelecomAccountDetailModalProps>
               {usage?.errorMessage && !usage?.authInvalid && (
                 <div className="flex items-center gap-2 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-3.5 py-2.5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span className="break-all">{usage.errorMessage}</span>
+                  <span className="error-message break-all">{usage.errorMessage}</span>
                 </div>
               )}
 

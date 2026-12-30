@@ -140,7 +140,7 @@ export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({ account,
             {account.errorMessage && (
               <div className="flex items-center gap-2 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-3.5 py-2.5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{account.errorMessage}</span>
+                <span className="error-message">{account.errorMessage}</span>
               </div>
             )}
 
@@ -226,7 +226,7 @@ export const AccountDetailModal: React.FC<AccountDetailModalProps> = ({ account,
               <div>
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-semibold text-neutral-700 dark:text-neutral-300">
-                    <Sparkles className="h-4 w-4 text-neutral-500 dark:text-neutral-400" />
+                    <Sparkles className="theme-highlight h-4 w-4 text-neutral-500 dark:text-neutral-400" />
                     <span>可用模型与额度明细 ({models.length})</span>
                   </div>
                 </div>

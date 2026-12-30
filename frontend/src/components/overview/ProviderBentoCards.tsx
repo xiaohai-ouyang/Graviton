@@ -140,7 +140,7 @@ export const BestAntigravitySwitchBar: React.FC<BestAntigravitySwitchBarProps> =
               onClick={() => setBestDimension(dim.id)}
               className={`relative rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors ${
                 active
-                  ? 'text-action-foreground'
+                  ? 'text-selected-foreground'
                   : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
               }`}
             >
@@ -148,7 +148,7 @@ export const BestAntigravitySwitchBar: React.FC<BestAntigravitySwitchBarProps> =
                 <motion.span
                   layoutId={shouldAnimate ? `${layoutIdPrefix}-pill` : undefined}
                   transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-md bg-action"
+                  className="absolute inset-0 rounded-md bg-selected"
                 />
               )}
               <span className="relative z-10">{dim.label}</span>
@@ -546,7 +546,7 @@ export const AntigravityProviderCard: React.FC<ProviderBentoCardProps> = ({
               {acc.errorMessage && (
                 <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50/80 px-2.5 py-1.5 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span className="line-clamp-2 leading-snug">{acc.errorMessage}</span>
+                  <span className="error-message line-clamp-2 leading-snug">{acc.errorMessage}</span>
                 </div>
               )}
 
@@ -924,7 +924,7 @@ export const QianwenProviderCard: React.FC<ProviderBentoCardProps> = ({
               {quota?.errorMessage && !quota?.authExpired && (
                 <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50/80 px-2.5 py-1.5 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span className="line-clamp-2 break-all leading-snug">
+                  <span className="error-message line-clamp-2 break-all leading-snug">
                     {quota.errorMessage}
                   </span>
                 </div>
@@ -1073,7 +1073,7 @@ export const MiniMaxProviderCard: React.FC<ProviderBentoCardProps> = ({
               {!acc.quota?.authInvalid && acc.quota?.errorMessage && (
                 <p className="mt-1.5 flex items-start gap-1 text-[10px] text-rose-600 dark:text-rose-400">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span className="leading-snug">{acc.quota.errorMessage}</span>
+                  <span className="error-message leading-snug">{acc.quota.errorMessage}</span>
                 </p>
               )}
             </li>
@@ -1398,7 +1398,7 @@ export const DeepSeekProviderCard: React.FC<ProviderBentoCardProps> = ({
               {balance?.errorMessage && !balance?.authInvalid && (
                 <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50/80 px-2.5 py-1.5 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span className="line-clamp-2 break-all leading-snug">
+                  <span className="error-message line-clamp-2 break-all leading-snug">
                     {balance.errorMessage}
                   </span>
                 </div>
@@ -1619,7 +1619,7 @@ export const TelecomCarrierCard: React.FC<TelecomCarrierCardProps> = ({
               {usage?.errorMessage && !usage?.authInvalid && (
                 <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50/80 px-2.5 py-1.5 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span className="line-clamp-2 break-all leading-snug">{usage.errorMessage}</span>
+                  <span className="error-message line-clamp-2 break-all leading-snug">{usage.errorMessage}</span>
                 </div>
               )}
 

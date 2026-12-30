@@ -186,7 +186,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({ account }) => {
       {account.errorMessage && (
         <div className="mx-4 mb-3 flex items-center gap-2 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          <span className="leading-snug">{account.errorMessage}</span>
+          <span className="error-message leading-snug">{account.errorMessage}</span>
         </div>
       )}
 

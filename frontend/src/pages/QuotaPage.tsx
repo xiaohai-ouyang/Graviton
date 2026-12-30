@@ -177,7 +177,7 @@ export const QuotaPage: React.FC = () => {
                         onClick={() => setSortMode(opt.id)}
                         className={`relative rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           isActive
-                            ? 'text-action-foreground'
+                            ? 'text-selected-foreground'
                             : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200'
                         }`}
                       >
@@ -185,7 +185,7 @@ export const QuotaPage: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'quota-sort-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="inset-0 absolute rounded-md bg-action shadow-2xs"
+                            className="inset-0 absolute rounded-md bg-selected shadow-2xs"
                           />
                         )}
                         <span className="relative z-10">{opt.label}</span>

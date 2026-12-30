@@ -780,7 +780,7 @@ export const SettingsModal: React.FC = () => {
                                 onClick={() => void setWidgetAlwaysOnTop(!widgetAlwaysOnTop)}
                                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-hidden ${
                                   widgetAlwaysOnTop
-                                    ? 'bg-action'
+                                    ? 'bg-switch-on'
                                     : 'bg-neutral-200 dark:bg-neutral-700'
                                 }`}
                               >
@@ -1009,7 +1009,7 @@ export const SettingsModal: React.FC = () => {
                                 onClick={() => setAiForm((f) => ({ ...f, enabled: !f.enabled }))}
                                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-hidden ${
                                   aiForm.enabled
-                                    ? 'bg-action'
+                                    ? 'bg-switch-on'
                                     : 'bg-neutral-200 dark:bg-neutral-700'
                                 }`}
                               >
@@ -1326,7 +1326,7 @@ export const SettingsModal: React.FC = () => {
                                   }
                                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-hidden disabled:opacity-60 ${
                                     (updateState?.autoCheckEnabled ?? true)
-                                      ? 'bg-action'
+                                      ? 'bg-switch-on'
                                       : 'bg-neutral-200 dark:bg-neutral-700'
                                   }`}
                                 >

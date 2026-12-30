@@ -325,7 +325,7 @@ export const QianwenAccountCard: React.FC<QianwenAccountCardProps> = ({
         {quota?.errorMessage && !quota?.authExpired && (
           <div className="flex items-start gap-2 rounded-lg border border-rose-200/80 bg-rose-50 px-3 py-2 text-[11px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span className="break-all">{quota.errorMessage}</span>
+            <span className="error-message break-all">{quota.errorMessage}</span>
           </div>
         )}
       </div>

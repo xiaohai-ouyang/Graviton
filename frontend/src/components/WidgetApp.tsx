@@ -246,7 +246,7 @@ export const WidgetApp: React.FC = () => {
             </span>
             {currentAccount?.subscriptionTier && (
               <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                <Sparkles className="h-2.5 w-2.5 text-amber-500" />
+                <Sparkles className="theme-highlight h-2.5 w-2.5 text-amber-500" />
                 {currentAccount.subscriptionTier}
               </span>
             )}
@@ -392,7 +392,7 @@ export const WidgetApp: React.FC = () => {
           )}
 
           {actionError && (
-            <p className="mt-1 truncate text-[10px] text-rose-500">{actionError}</p>
+            <p className="error-message mt-1 truncate text-[10px] text-rose-500">{actionError}</p>
           )}
         </div>
 

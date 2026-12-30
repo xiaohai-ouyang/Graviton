@@ -200,7 +200,7 @@ export const OverviewPage: React.FC = () => {
               title={maskAccount ? '关闭账号打码' : '开启账号打码（截图脱敏）'}
               className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium shadow-2xs transition-colors active:scale-[0.98] ${
                 maskAccount
-                  ? 'border-action bg-action text-action-foreground'
+                  ? 'border-selected-border bg-selected text-selected-foreground'
                   : 'border-neutral-200/90 bg-card text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700'
               }`}
             >

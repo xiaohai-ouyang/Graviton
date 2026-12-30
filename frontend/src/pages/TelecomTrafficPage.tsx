@@ -150,7 +150,7 @@ export const TelecomTrafficPage: React.FC = () => {
               title={maskPhone ? '关闭号码脱敏' : '开启号码脱敏'}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium shadow-xs transition-colors active:scale-[0.98] ${
                 maskPhone
-                  ? 'border-action bg-action text-action-foreground'
+                  ? 'border-selected-border bg-selected text-selected-foreground'
                   : 'border-neutral-200 bg-card text-neutral-700 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700'
               }`}
             >
@@ -268,7 +268,7 @@ export const TelecomTrafficPage: React.FC = () => {
                         onClick={() => setSortMode(opt.id)}
                         className={`relative rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           isActive
-                            ? 'text-action-foreground'
+                            ? 'text-selected-foreground'
                             : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200'
                         }`}
                       >
@@ -276,7 +276,7 @@ export const TelecomTrafficPage: React.FC = () => {
                           <motion.span
                             layoutId={shouldAnimate ? 'telecom-sort-pill' : undefined}
                             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                            className="absolute inset-0 rounded-md bg-action shadow-2xs"
+                            className="absolute inset-0 rounded-md bg-selected shadow-2xs"
                           />
                         )}
                         <span className="relative z-10">{opt.label}</span>

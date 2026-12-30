@@ -114,7 +114,7 @@ export const AccountQuotaDetail: React.FC<AccountQuotaDetailProps> = ({ account 
         {models.length > 0 && (
           <div className="pt-2">
             <div className="mb-2 flex items-center gap-1.5 font-medium text-neutral-700 dark:text-neutral-300">
-              <Sparkles className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
+              <Sparkles className="theme-highlight h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
               <span>可用模型与额度明细</span>
             </div>
 

@@ -302,6 +302,23 @@
   background-color: var(--action-hover);
 }
 
+:root[data-palette] button.bg-selected:hover:not(:disabled) {
+  background-color: var(--active-bg, var(--action-hover));
+}
+
+:root:is([data-palette^="github-"], [data-palette$="-pink"]) [data-settings-dialog] [aria-current="page"] {
+  color: var(--primary);
+}
+
+:root:is([data-palette^="github-"], [data-palette$="-pink"]) .theme-highlight {
+  color: var(--highlight);
+}
+
+/* Dimmed red is for markers. Keep message text readable on raised surfaces. */
+:root[data-palette="github-dark-dimmed"] .error-message {
+  color: var(--foreground);
+}
+
 :root[data-palette] ::selection {
   color: var(--foreground);
   background: var(--selection);

@@ -240,7 +240,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, onOpenDetail 
         {account.errorMessage && (
           <div className="flex items-center gap-1.5 rounded-lg status-warning tone-text tone-surface bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-            <span className="line-clamp-2 leading-snug">{account.errorMessage}</span>
+            <span className="error-message line-clamp-2 leading-snug">{account.errorMessage}</span>
           </div>
         )}
 

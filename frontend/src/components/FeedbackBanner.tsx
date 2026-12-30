@@ -66,7 +66,7 @@ export const FeedbackBanner: React.FC = () => {
                 <Info className="mt-0.5 h-4 w-4 shrink-0 status-info tone-text text-neutral-600 dark:text-neutral-400" />
               )}
               <div className="min-w-0">
-                <p className="font-medium leading-snug break-words">{banner.message}</p>
+                <p className={`font-medium leading-snug break-words${isError ? ' error-message' : ''}`}>{banner.message}</p>
                 {banner.action && (
                   <button
                     type="button"

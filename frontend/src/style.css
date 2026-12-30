@@ -28,6 +28,11 @@
   --color-action: var(--action);
   --color-action-foreground: var(--action-foreground);
   --color-action-hover: var(--action-hover);
+  --color-selected: var(--active-bg, var(--action));
+  --color-selected-foreground: var(--active-text, var(--action-foreground));
+  --color-selected-border: var(--active-text, var(--action));
+  --color-switch-on: var(--active-text, var(--action));
+  --color-sidebar: var(--sidebar, color-mix(in oklab, var(--card) 85%, transparent));
   --color-settings-backdrop: var(--settings-backdrop);
   --color-settings-surface: var(--settings-surface);
   --color-settings-sidebar: var(--settings-sidebar);
